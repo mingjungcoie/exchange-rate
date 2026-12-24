@@ -1,10 +1,11 @@
-import {
-  fetchRatesFromApi,
-  fetchRatesFromFile,
-  loadCachedRates,
-  saveCachedRates,
-  sortedCurrencies,
-} from "./rates.js";
+// 匯率的讀取與存取在 rates.js，index.html 會先載入它。
+
+// 手機可能還留著舊版網頁，卻載到這支新程式（舊網頁不會載入 rates.js）。
+// 這時重新載入一次，換成新版網頁；一分鐘內不重複，避免一直重載。
+const lastReload = Number(new URLSearchParams(window.location.search).get("_")) || 0;
+if (typeof loadCachedRates !== "function" && Date.now() - lastReload > 60000) {
+  reloadPageFresh();
+}
 
 const DEFAULT_SELECTS = {
   cardBuy: "JPY",
@@ -16,6 +17,7 @@ const DEFAULT_SELECTS = {
 const state = {
   rates: null,
   lastUpdate: "",
+  offline: false,
 };
 
 const els = {
@@ -35,6 +37,7 @@ const els = {
   atmGet: document.getElementById("atm-get"),
   atmAcc: document.getElementById("atm-acc"),
   atmAmountLabel: document.getElementById("atm-amount-label"),
+  atmFixLabel: document.getElementById("atm-fix-label"),
   atmTotal: document.getElementById("atm-total"),
 };
 
@@ -70,23 +73,15 @@ function setAppVisible(hasRates) {
 }
 
 function updateMeta() {
-  els.lastUpdate.textContent = `匯率基準最後更新：${state.lastUpdate}`;
-  if (els.helpFoot) {
-    els.helpFoot.textContent = `數據更新來源：Open Exchange API | 最後更新：${state.lastUpdate}`;
-  }
+  const note = state.offline ? "（目前連不上匯率來源，可能不是最新）" : "";
+  els.lastUpdate.textContent = `匯率基準最後更新：${state.lastUpdate}${note}`;
+  els.helpFoot.textContent = `數據更新來源：ExchangeRate-API | 最後更新：${state.lastUpdate}`;
 }
 
 function applyRates(payload) {
   state.rates = payload.rates;
   state.lastUpdate = payload.last_updated;
-  saveCachedRates(payload);
   updateMeta();
-
-  const currencies = sortedCurrencies();
-  fillSelect(els.cardBuy, currencies, DEFAULT_SELECTS.cardBuy);
-  fillSelect(els.cardPay, currencies, DEFAULT_SELECTS.cardPay);
-  fillSelect(els.atmGet, currencies, DEFAULT_SELECTS.atmGet);
-  fillSelect(els.atmAcc, currencies, DEFAULT_SELECTS.atmAcc);
 
   setAppVisible(true);
   recalcAll();
@@ -128,6 +123,7 @@ function recalcAtm() {
   const total = baseAcc * (1 + pct / 100) + fix;
 
   els.atmAmountLabel.textContent = `我要領多少 (${get})`;
+  els.atmFixLabel.textContent = `固定手續費 (${acc})`;
   els.atmTotal.textContent = formatMoney(total, acc);
 }
 
@@ -136,6 +132,7 @@ function recalcAll() {
   recalcAtm();
 }
 
+// 幣別選單只在開啟時建立一次，之後更新匯率不會動到已經選好的幣別
 function initCurrencySelects() {
   const currencies = sortedCurrencies();
   fillSelect(els.cardBuy, currencies, DEFAULT_SELECTS.cardBuy);
@@ -145,38 +142,40 @@ function initCurrencySelects() {
 }
 
 async function loadInitialRates() {
-  let fallback = null;
-  try {
-    fallback = await fetchRatesFromFile();
-  } catch {
-    /* rates.json 不可用時仍保留選單 */
-  }
-
   const cached = loadCachedRates();
   if (cached) {
-    applyRates({
-      last_updated: cached.last_updated,
-      rates: { ...(fallback?.rates ?? {}), ...cached.rates, TWD: 1.0 },
-    });
-    return;
+    applyRates(cached);
+    if (!isStale(cached)) return;
   }
-  if (fallback) {
-    applyRates(fallback);
-    return;
+
+  // 第一次來，或存過的匯率過期了：先用手上較新的一份頂著，同時去抓最新的
+  const fromFile = await fetchRatesFromFile().catch(() => null);
+  if (fromFile) {
+    const newer = cached && cached.last_updated >= fromFile.last_updated ? cached : fromFile;
+    applyRates({ ...newer, rates: { ...fromFile.rates, ...newer.rates } }); // 舊紀錄缺的幣別用 rates.json 補齊
   }
-  setAppVisible(false);
+  await updateRatesFromApi({ auto: true });
 }
 
-async function updateRatesFromApi() {
+async function updateRatesFromApi({ auto = false } = {}) {
   els.btnUpdate.disabled = true;
   const prev = els.btnUpdate.textContent;
   els.btnUpdate.textContent = "等等我喔⋯⋯";
   try {
     const payload = await fetchRatesFromApi();
+    saveCachedRates(payload);
+    state.offline = false;
     applyRates(payload);
-    showToast("好囉～匯率更新完成！");
+    if (!auto) showToast("好囉～匯率更新完成！");
   } catch (err) {
-    showToast(`更新失敗：${err.message}`);
+    console.warn("匯率更新失敗", err);
+    state.offline = true;
+    if (state.rates) {
+      updateMeta();
+      showToast(`連不上匯率來源，先用 ${state.lastUpdate.slice(0, 10)} 的匯率`);
+    } else {
+      els.emptyState.textContent = "連不上匯率來源，請檢查網路後再按「⭐ 更新匯率」。";
+    }
   } finally {
     els.btnUpdate.disabled = false;
     els.btnUpdate.textContent = prev;
@@ -187,7 +186,10 @@ function initTabs() {
   els.tabs.forEach((tab) => {
     tab.addEventListener("click", () => {
       const target = tab.dataset.tab;
-      els.tabs.forEach((t) => t.classList.toggle("active", t === tab));
+      els.tabs.forEach((t) => {
+        t.classList.toggle("active", t === tab);
+        t.setAttribute("aria-selected", String(t === tab));
+      });
       els.panels.forEach((p) => p.classList.toggle("active", p.id === `panel-${target}`));
     });
   });
@@ -213,7 +215,7 @@ function reloadPageFresh() {
   window.location.replace(url.href);
 }
 
-els.btnUpdate.addEventListener("click", updateRatesFromApi);
+els.btnUpdate.addEventListener("click", () => updateRatesFromApi());
 els.btnReload.addEventListener("click", reloadPageFresh);
 initTabs();
 bindInputs();

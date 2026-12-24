@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Huninn&display=swap");
 
 :root {
   --ink: #59463e;
@@ -23,8 +23,7 @@
 body {
   margin: 0;
   min-height: 100vh;
-  font-family: "Zen Maru Gothic", ui-rounded, "Hiragino Maru Gothic ProN",
-    "Microsoft JhengHei UI", sans-serif;
+  font-family: "Huninn", ui-rounded, "Microsoft JhengHei UI", sans-serif;
   color: var(--ink);
   background-color: #fef6ef;
   background-image:
@@ -86,6 +85,12 @@ body {
   margin: 0 0 1rem;
 }
 
+.meta a {
+  color: inherit;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
 .btn {
   border-radius: var(--radius-pill);
   font-weight: 700;
@@ -142,7 +147,7 @@ body {
 }
 
 .tab {
-  border: none;
+  border: 2px solid transparent; /* 先留好框線的位置，切換分頁時才不會跳動 */
   border-radius: var(--radius-md);
   padding: 0.65rem 0.4rem;
   min-height: 44px;
@@ -159,7 +164,7 @@ body {
 
 .tab.active {
   background: linear-gradient(165deg, #ffe6f2 10%, #fff2f7 92%);
-  border: 2px solid rgba(255, 170, 198, 0.55);
+  border-color: rgba(255, 170, 198, 0.55);
   box-shadow: 5px 5px 0 rgba(253, 180, 200, 0.35);
 }
 
@@ -396,7 +401,10 @@ body {
   position: fixed;
   bottom: 1.5rem;
   left: 50%;
-  transform: translateX(-50%) translateY(120%);
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  transform: translateX(-50%) translateY(calc(100% + 1.5rem));
+  visibility: hidden;
   background: var(--ink);
   color: #fffaf5;
   padding: 0.75rem 1.25rem;
@@ -404,13 +412,14 @@ body {
   font-weight: 700;
   font-size: 0.92rem;
   box-shadow: 0 8px 24px rgba(89, 70, 62, 0.25);
-  transition: transform 0.25s ease;
+  transition: transform 0.25s ease, visibility 0.25s;
   z-index: 100;
   pointer-events: none;
 }
 
 .toast.show {
   transform: translateX(-50%) translateY(0);
+  visibility: visible;
 }
 
 .hidden {

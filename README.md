@@ -11,21 +11,18 @@
 
 ## 本機預覽
 
-模組化 JS 需要 HTTP，不能直接雙擊 `index.html` 開啟。
+直接點兩下 `index.html` 就能開。
 
-```powershell
-cd "c:\Users\ah8543\Desktop\Cursor工具\出國消費換算小幫手"
-python -m http.server 8080
-```
+## 匯率怎麼更新
 
-瀏覽器開啟：http://localhost:8080
+網頁打開時會自動抓當天的匯率，並存在瀏覽器裡，一天抓一次。`rates.json` 是備用匯率，連不上匯率來源時才會用到。
 
 ## 功能摘要
 
 | 功能 | 說明 |
 |------|------|
 | 支援幣別 | USD、JPY、EUR、GBP、HKD、**SGD**、KRW、CNY、TWD（進頁面即顯示於選單） |
-| 更新匯率 | 從 Open Exchange API 抓最新中間價，並寫入瀏覽器快取 |
+| 更新匯率 | 從 ExchangeRate-API 抓最新中間價，並寫入瀏覽器快取 |
 | 重新整理 | 強制重載整頁（給 iPhone 主畫面捷徑用，見下方） |
 | 精算求證 | 連結 [Visa 台灣試算](https://www.visa.com.tw/support/consumer/travel-support/exchange-rate-calculator.html)、[Mastercard 試算](https://www.mastercard.com/us/en/personal/get-support/currency-exchange-rate-converter.html) |
 | 刷卡 / ATM | 分頁試算，手機上兩個分頁同一列顯示 |
@@ -44,15 +41,16 @@ python -m http.server 8080
 ### 佈署新版時建議（提高主畫面載入成功率）
 
 1. 上傳變更的檔案到 GitHub  
-2. 把 `index.html` 裡 `css/style.css?v=3`、`js/app.js?v=3` 的 **`3` 改成 `4`**（下次再改 `5`…）  
+2. 把 `index.html` 裡 `css/style.css?v=4`、`js/rates.js?v=4`、`js/app.js?v=4` 的 **`4` 改成 `5`**（三個都要改，下次再改 `6`…）  
 3. 推送後等 1～2 分鐘，在主畫面 App 按 **🔄 重新整理**
 
 沒改版本號**不會當機**，只是主畫面比較容易繼續顯示舊介面。
 
 ## 上傳到 GitHub
 
+在這個資料夾裡執行：
+
 ```powershell
-cd "c:\Users\ah8543\Desktop\Cursor工具\出國消費換算小幫手"
 git add index.html css/style.css js/app.js js/rates.js rates.json README.md .gitignore
 git commit -m "說明你的變更摘要"
 git push origin main

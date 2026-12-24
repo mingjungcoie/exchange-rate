@@ -1,32 +1,29 @@
+// 匯率的來源與存取。
+// 用一般 <script> 載入（不用 module），這樣直接點兩下 index.html 也能用；要排在 app.js 前面。
 const RATES_API_URL = "https://open.er-api.com/v6/latest/TWD";
 const STORAGE_KEY = "exchange_rate_cache";
-export const CURRENCY_CODES = ["USD", "JPY", "EUR", "GBP", "HKD", "SGD", "KRW", "CNY"];
-export const SUPPORTED_CURRENCIES = [...CURRENCY_CODES, "TWD"];
+const CURRENCY_CODES = ["USD", "JPY", "EUR", "GBP", "HKD", "SGD", "KRW", "CNY"];
+const SUPPORTED_CURRENCIES = [...CURRENCY_CODES, "TWD"];
 
-export function formatDateTime(date = new Date()) {
+function formatDateTime(date) {
   const pad = (n) => String(n).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
 }
 
-export function processApiRates(apiRates) {
+// API 給的是「1 台幣換多少外幣」，換算成「1 外幣等於多少台幣」。
+// 不先四捨五入：韓元只有 0.02 幾，取到小數 4 位就會差到 0.1% 以上。
+function processApiRates(apiRates) {
   const processed = {};
   for (const code of CURRENCY_CODES) {
     if (apiRates[code]) {
-      processed[code] = Math.round((1 / apiRates[code]) * 10000) / 10000;
+      processed[code] = 1 / apiRates[code];
     }
   }
   processed.TWD = 1.0;
   return processed;
 }
 
-export function buildPayload(rates) {
-  return {
-    last_updated: formatDateTime(),
-    rates,
-  };
-}
-
-export async function fetchRatesFromApi() {
+async function fetchRatesFromApi() {
   const response = await fetch(RATES_API_URL);
   if (!response.ok) {
     throw new Error(`API 回應異常 (${response.status})`);
@@ -35,11 +32,18 @@ export async function fetchRatesFromApi() {
   if (data.result !== "success") {
     throw new Error("API 回傳失敗");
   }
-  const rates = processApiRates(data.rates);
-  return buildPayload(rates);
+  return {
+    last_updated: formatDateTime(new Date(data.time_last_update_unix * 1000)),
+    next_update: data.time_next_update_unix * 1000,
+    rates: processApiRates(data.rates),
+  };
 }
 
-export async function fetchRatesFromFile() {
+async function fetchRatesFromFile() {
+  // 直接點兩下開啟時（file://），瀏覽器不准網頁讀旁邊的檔案
+  if (location.protocol === "file:") {
+    throw new Error("無法讀取 rates.json");
+  }
   const response = await fetch("rates.json");
   if (!response.ok) {
     throw new Error("無法讀取 rates.json");
@@ -52,7 +56,12 @@ export async function fetchRatesFromFile() {
   };
 }
 
-export function loadCachedRates() {
+// 匯率來源一天更新一次；過了下次更新時間（或沒有記錄）就算過期。
+function isStale(payload) {
+  return !(Date.now() < payload.next_update);
+}
+
+function loadCachedRates() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
@@ -65,10 +74,14 @@ export function loadCachedRates() {
   }
 }
 
-export function saveCachedRates(payload) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+function saveCachedRates(payload) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+  } catch {
+    // 瀏覽器不讓存就算了，下次開啟再重新抓
+  }
 }
 
-export function sortedCurrencies() {
+function sortedCurrencies() {
   return [...SUPPORTED_CURRENCIES].sort();
 }
