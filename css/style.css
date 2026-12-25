@@ -396,6 +396,11 @@ a {
   -webkit-appearance: none;
 }
 
+.input input::placeholder {
+  color: var(--ink-soft);
+  opacity: 1;
+}
+
 .unit {
   color: var(--ink-soft);
 }
@@ -442,6 +447,10 @@ a {
   font-size: 0.875rem;
   line-height: 1.5;
   word-break: keep-all; /* 太窄要換行時，不要把「手續費」拆成兩行 */
+}
+
+.stub-detail:empty {
+  display: none;
 }
 
 /* ---------- 成本設定 ---------- */

@@ -13,7 +13,7 @@
   <!-- 字型用 media="print" 載入，不會擋住畫面：網路慢時先用手機內建字體，字型到了再換上 -->
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" media="print" onload="this.media='all'" />
-  <link rel="stylesheet" href="css/style.css?v=5" />
+  <link rel="stylesheet" href="css/style.css?v=6" />
 </head>
 <body data-tab="card">
   <!-- 圖示：下面用 <use href="#i-名稱"> 取用 -->
@@ -110,8 +110,9 @@
               </div>
             </div>
             <div class="ticket-stub">
-              <span class="stub-label">預計帳單金額</span>
+              <span class="stub-label" id="card-total-label">預計帳單金額</span>
               <output class="total" id="card-total" for="card-amount"><span class="total-number">—</span> <span class="total-unit">TWD</span></output>
+              <p class="stub-detail" id="card-reward-detail"></p>
               <p class="stub-detail" id="card-detail"></p>
             </div>
           </div>
@@ -131,6 +132,13 @@
             <div class="input">
               <!-- 這格要能填負數，不能加 inputmode="decimal"：iPhone 的數字鍵盤沒有負號 -->
               <input type="number" id="card-adj" value="0" step="0.05" />
+              <span class="unit">%</span>
+            </div>
+          </div>
+          <div class="field">
+            <label for="card-reward">信用卡回饋率</label>
+            <div class="input">
+              <input type="number" id="card-reward" placeholder="例如 3" step="0.1" min="0" inputmode="decimal" />
               <span class="unit">%</span>
             </div>
           </div>
@@ -241,10 +249,14 @@
             <dd>國際信用卡組織與銀行收取的費用，台灣一般卡多為 <strong>1.5%</strong>。</dd>
             <dt>匯率微調 (%)</dt>
             <dd>API 為市場中間價，和組織（VISA/Master）的匯率會差一點。參考值：VISA 大約 <strong>-0.07</strong>（負數代表比中間價便宜），MASTERCARD 大約 <strong>0.025</strong>。想抓保守一點，可以填 <strong>0.1～0.2</strong>。</dd>
+            <dt>信用卡回饋率 (%)</dt>
+            <dd>這張卡的海外消費回饋，3% 就填 <strong>3</strong>，沒有回饋就留空白。回饋用不含手續費的消費金額計算；每張卡的回饋上限、登錄等條件不一樣，這裡沒有算進去。</dd>
             <dt>標價金額</dt>
             <dd>商店標籤上的價格。</dd>
             <dt>預計帳單金額</dt>
             <dd>您下個月帳單上會出現的扣款金額。</dd>
+            <dt>扣掉回饋後的實際花費</dt>
+            <dd>有填回饋率才會出現，等於預計帳單金額減掉回饋。回饋通常之後才會發，所以帳單上會先看到還沒扣掉回饋的金額。</dd>
           </dl>
         </section>
         <section>
@@ -265,7 +277,7 @@
   </div>
 
   <div id="toast" class="toast" aria-live="polite"></div>
-  <script src="js/rates.js?v=5"></script>
-  <script src="js/app.js?v=5"></script>
+  <script src="js/rates.js?v=6"></script>
+  <script src="js/app.js?v=6"></script>
 </body>
 </html>

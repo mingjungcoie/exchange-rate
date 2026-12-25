@@ -29,7 +29,9 @@ const els = {
   cardBuy: document.getElementById("card-buy"),
   cardPay: document.getElementById("card-pay"),
   cardAmountUnit: document.getElementById("card-amount-unit"),
+  cardTotalLabel: document.getElementById("card-total-label"),
   cardTotal: document.getElementById("card-total"),
+  cardRewardDetail: document.getElementById("card-reward-detail"),
   cardDetail: document.getElementById("card-detail"),
   atmGet: document.getElementById("atm-get"),
   atmAcc: document.getElementById("atm-acc"),
@@ -83,8 +85,8 @@ function showCurrency(select) {
   box.querySelector(".code-name").textContent = CURRENCY_NAMES[select.value];
 }
 
-function showResult(totalEl, detailEl, { from, to, base, total, feeLabel }) {
-  const number = Number.isFinite(total) ? formatNumber(round2(total)) : "—";
+function showResult(totalEl, detailEl, { from, to, base, total, reward = 0, feeLabel }) {
+  const number = Number.isFinite(total) ? formatNumber(round2(round2(total) - round2(reward))) : "—";
   totalEl.style.setProperty("--chars", number.length); // 位數越多字越小，見 style.css 的 .total
   totalEl.querySelector(".total-number").textContent = number;
   totalEl.querySelector(".total-unit").textContent = to;
@@ -125,11 +127,18 @@ function applyRates(payload) {
 function recalcCard() {
   const buy = els.cardBuy.value;
   const pay = els.cardPay.value;
+  const adj = numberFrom("card-adj");
   const base = numberFrom("card-amount") * rateBetween(buy, pay);
-  const total = base * (1 + (numberFrom("card-markup") + numberFrom("card-adj")) / 100);
+  const bill = base * (1 + (numberFrom("card-markup") + adj) / 100);
+  // 銀行的回饋條款多半排除手續費，所以用不含手續費的消費金額來算；算出負數就當作沒有回饋
+  const reward = Math.max(0, base * (1 + adj / 100) * (numberFrom("card-reward") / 100));
 
   els.cardAmountUnit.textContent = buy;
-  showResult(els.cardTotal, els.cardDetail, { from: buy, to: pay, base, total, feeLabel: "手續費與微調" });
+  els.cardTotalLabel.textContent = reward > 0 ? "扣掉回饋後的實際花費" : "預計帳單金額";
+  els.cardRewardDetail.textContent = reward > 0
+    ? `預計帳單\u00a0${formatNumber(round2(bill))}\u00a0− 回饋\u00a0${formatNumber(round2(reward))}`
+    : "";
+  showResult(els.cardTotal, els.cardDetail, { from: buy, to: pay, base, total: bill, reward, feeLabel: "手續費與微調" });
 }
 
 function recalcAtm() {
@@ -244,7 +253,7 @@ els.btnReload.addEventListener("click", reloadPageFresh);
 
 // 手機可能還留著舊版網頁，卻載到這支新程式；或網路不穩，rates.js 沒載到。
 // 這時重新載入一次，換成完整的新版網頁；一分鐘內不重複，避免一直重載。
-const pageIsComplete = typeof loadCachedRates === "function" && els.cardDetail !== null;
+const pageIsComplete = typeof loadCachedRates === "function" && Object.values(els).every((el) => el !== null);
 if (pageIsComplete) {
   els.btnUpdate.addEventListener("click", () => updateRatesFromApi());
   document.addEventListener("visibilitychange", refreshIfStale);

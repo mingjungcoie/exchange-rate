@@ -26,6 +26,7 @@
 | 重新整理 | 強制重載整頁（給 iPhone 主畫面捷徑用，見下方） |
 | 精算求證 | 連結 [Visa 試算](https://www.visa.com/en-us/personal/travel/exchange-rate-calculator)、[Mastercard 試算](https://www.mastercard.com/us/en/personal/get-support/currency-exchange-rate-converter.html) |
 | 刷卡 / ATM | 分頁試算，手機上兩個分頁同一列顯示 |
+| 信用卡回饋 | 刷卡分頁填回饋率，直接算出扣掉回饋後的實際花費（回饋以不含手續費的消費金額計算） |
 
 ## iPhone「加入主畫面」更新說明
 
@@ -41,7 +42,7 @@
 ### 佈署新版時建議（提高主畫面載入成功率）
 
 1. 上傳變更的檔案到 GitHub  
-2. 把 `index.html` 裡 `css/style.css?v=5`、`js/rates.js?v=5`、`js/app.js?v=5` 的 **`5` 改成 `6`**（三個都要改，下次再改 `7`…）  
+2. 把 `index.html` 裡 `css/style.css?v=6`、`js/rates.js?v=6`、`js/app.js?v=6` 的 **`6` 改成 `7`**（三個都要改，下次再改 `8`…）  
 3. 推送後等 1～2 分鐘，在主畫面 App 按 **🔄 重新整理**
 
 沒改版本號**不會當機**，只是主畫面比較容易繼續顯示舊介面。
