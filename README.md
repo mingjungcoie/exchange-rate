@@ -38,6 +38,7 @@
 | 官網匯率 | 金額欄位右上角顯示官網公布的匯率（例如 1 USD = 33.008 TWD），位數和官網一樣，可以直接核對。計算用完整的匯率，算出來的金額才四捨五入到小數第 2 位 |
 | 更新匯率 | 讀最新的 `rates.json`。平常打開網頁就會自動讀，不用按 |
 | 重新整理 | 強制重載整頁（給 iPhone 主畫面捷徑用，見下方） |
+| 沒有網路也能用 | 連網打開過一次，網頁就會存在手機裡（匯率日期下面會寫「網頁存好囉，沒有網路也能用」）。之後連不上、或等 3 秒還打不開，就用存好的網頁和上次的匯率；字型會換成手機內建的 |
 | 精算求證 | 連結 [Visa 試算](https://www.visa.com/en-us/personal/travel/exchange-rate-calculator)、[Mastercard 試算](https://www.mastercard.com/us/en/personal/get-support/currency-exchange-rate-converter.html)。VISA 的頁面在台灣早上 8 點以前查當天會顯示成 1:1，把日期改成前一天就正常 |
 | 刷卡 / ATM | 分頁試算，手機上兩個分頁同一列顯示 |
 | 信用卡回饋 | 刷卡分頁填回饋率，直接算出扣掉回饋後的實際花費（回饋以不含手續費的消費金額計算） |
@@ -56,17 +57,17 @@
 ### 佈署新版時建議（提高主畫面載入成功率）
 
 1. 上傳變更的檔案到 GitHub  
-2. 把 `index.html` 裡 `css/style.css?v=7`、`js/rates.js?v=7`、`js/app.js?v=7` 的 **`7` 改成 `8`**（三個都要改，下次再改 `9`…）；只更新 `rates.json` 不用改  
+2. 把 `index.html` 裡 `css/style.css?v=8`、`js/rates.js?v=8`、`js/app.js?v=8` 的 **`8` 改成 `9`**（三個都要改，下次再改 `10`…）；只更新 `rates.json` 不用改  
 3. 推送後等 1～2 分鐘，在主畫面 App 按 **🔄 重新整理**
 
-沒改版本號**不會當機**，只是主畫面比較容易繼續顯示舊介面。
+版本號**一定要改**：手機裡存了一份網頁，號碼沒變就會一直用存好的舊樣式和舊程式。忘了改的話，補改再推一次就好。
 
 ## 上傳到 GitHub
 
 在這個資料夾裡執行：
 
 ```powershell
-git add index.html css/style.css css/paper.jpg js/app.js js/rates.js rates.json icon.png README.md .gitignore .claude/skills/update-rates
+git add index.html css/style.css css/paper.jpg js/app.js js/rates.js sw.js rates.json icon.png README.md .gitignore .claude/skills/update-rates
 git commit -m "說明你的變更摘要"
 git push origin main
 ```
@@ -107,6 +108,7 @@ git config user.email "84824186+mingjungcoie@users.noreply.github.com"
 | `css/paper.jpg` | 底紙的皺褶紋理 |
 | `js/rates.js` | 匯率的讀取與快取、支援幣別清單 |
 | `js/app.js` | 試算邏輯、更新匯率、重新整理 |
+| `sw.js` | 把網頁存在手機裡，沒有網路也能打開。網頁多用了新的檔案時，要加進裡面的 `FILES` |
 | `rates.json` | VISA、Mastercard 官方匯率（每天早上由 Claude 更新，不要手改） |
 | `.claude/skills/update-rates` | 給 Claude 用的「更新匯率」步驟和程式 |
 | `icon.png` | 瀏覽器分頁與 iPhone 主畫面的兔子圖示 |

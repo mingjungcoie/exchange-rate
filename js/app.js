@@ -13,6 +13,7 @@ const RATE_DECIMALS = { visa: 6, mastercard: 7 };
 const state = {
   rates: null, // rates.json 的內容，例如 rates.visa.rates.JPY.TWD 是 1 日圓換多少台幣
   offline: false,
+  saved: false, // 網頁已經存在手機裡，沒有網路也打得開
 };
 
 const els = {
@@ -123,7 +124,10 @@ function updateMeta() {
   const dates = visa === mastercard
     ? `VISA、Mastercard 官方匯率：${visa}`
     : `官方匯率：VISA\u00a0${visa}、Mastercard\u00a0${mastercard}`;
-  els.lastUpdate.textContent = state.offline ? `${dates}\n目前連不上網站，先用上次的匯率` : dates;
+  let note = "";
+  if (state.offline) note = "\n目前連不上網站，先用上次的匯率";
+  else if (state.saved) note = "\n網頁存好囉，沒有網路也能用";
+  els.lastUpdate.textContent = dates + note;
 }
 
 function showRates() {
@@ -238,6 +242,18 @@ function reloadPageFresh() {
   window.location.replace(url.href);
 }
 
+/** 把整個網頁存一份在手機裡，沒有網路也打得開，見 sw.js */
+async function saveForOffline(version) {
+  try {
+    await navigator.serviceWorker.register(`sw.js${version}`);
+    await navigator.serviceWorker.ready;
+    state.saved = true;
+    if (state.rates) updateMeta();
+  } catch (err) {
+    console.warn("沒辦法把網頁存起來", err); // 直接點兩下開啟、或瀏覽器不支援
+  }
+}
+
 // 從主畫面切回來時網頁不會重新載入，要自己看有沒有新的匯率
 function refreshOnReturn() {
   if (!document.hidden) updateRates();
@@ -258,6 +274,7 @@ if (pageIsComplete) {
   state.rates = loadCache(); // 先用手機裡存的，畫面馬上出來，再去讀最新的
   if (state.rates) showRates();
   updateRates();
+  saveForOffline(new URL(document.currentScript.src).search); // 和這支程式一樣的 ?v=數字
 } else {
   const lastReload = Number(new URLSearchParams(window.location.search).get("_")) || 0;
   if (Date.now() - lastReload > 60000) {
