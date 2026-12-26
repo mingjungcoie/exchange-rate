@@ -7,15 +7,15 @@ const DEFAULT_SELECTS = {
   atmAcc: "USD",
 };
 
+// 官網試算頁把匯率顯示到小數第幾位，這裡就顯示到第幾位，兩邊才能直接核對
+const RATE_DECIMALS = { visa: 6, mastercard: 7 };
+
 const state = {
-  rates: null,
-  lastUpdate: "",
-  nextUpdate: 0,
+  rates: null, // rates.json 的內容，例如 rates.visa.rates.JPY.TWD 是 1 日圓換多少台幣
   offline: false,
 };
 
 const els = {
-  themeColor: document.querySelector('meta[name="theme-color"]'),
   appMain: document.getElementById("app-main"),
   emptyState: document.getElementById("empty-state"),
   lastUpdate: document.getElementById("last-update"),
@@ -28,14 +28,18 @@ const els = {
   numberInputs: document.querySelectorAll('input[type="number"]'),
   cardBuy: document.getElementById("card-buy"),
   cardPay: document.getElementById("card-pay"),
+  cardRateLine: document.getElementById("card-rate"),
   cardAmountUnit: document.getElementById("card-amount-unit"),
+  cardNetwork: document.getElementById("card-network"),
   cardTotalLabel: document.getElementById("card-total-label"),
   cardTotal: document.getElementById("card-total"),
   cardRewardDetail: document.getElementById("card-reward-detail"),
   cardDetail: document.getElementById("card-detail"),
   atmGet: document.getElementById("atm-get"),
   atmAcc: document.getElementById("atm-acc"),
+  atmRateLine: document.getElementById("atm-rate"),
   atmAmountUnit: document.getElementById("atm-amount-unit"),
+  atmNetwork: document.getElementById("atm-network"),
   atmFixUnit: document.getElementById("atm-fix-unit"),
   atmTotal: document.getElementById("atm-total"),
   atmDetail: document.getElementById("atm-detail"),
@@ -60,9 +64,17 @@ function numberFrom(id) {
   return Number(document.getElementById(id).value) || 0;
 }
 
-/** 1 單位的 from 等於多少 to。缺匯率時會是 NaN，畫面顯示「—」，不拿錯的數字充數 */
-function rateBetween(from, to) {
-  return state.rates[from] / state.rates[to];
+/** 這張卡把 1 單位的 from 換成多少 to，直接用官網公布的數字。缺匯率時 rate 是 undefined，畫面會顯示「—」 */
+function cardRate(networkEl, from, to) {
+  if (from === to) return { rate: 1, label: "不用換匯", rateLine: "" };
+  const network = networkEl.querySelector("input:checked").value;
+  const rate = state.rates[network].rates[from]?.[to];
+  const shown = rate?.toLocaleString("zh-TW", { maximumFractionDigits: RATE_DECIMALS[network] });
+  return {
+    rate,
+    label: `${NETWORK_NAMES[network]} 匯率換算`,
+    rateLine: shown ? `1\u00a0${from} = ${shown}\u00a0${to}` : "",
+  };
 }
 
 function fillSelect(select, currencies, preferred) {
@@ -78,22 +90,22 @@ function fillSelect(select, currencies, preferred) {
   }
 }
 
-/** 選單本身是透明的，蓋在大字代碼上面；選了什麼要自己寫到大字上 */
+/** 選單本身是透明的，蓋在大字代碼上面；選了什麼要自己寫到大字上，插圖也換成那裡的地標 */
 function showCurrency(select) {
   const box = select.closest(".code");
+  document.getElementById(`${select.id}-place`).setAttribute("href", `#place-${select.value}`);
   box.querySelector(".code-value").textContent = select.value;
   box.querySelector(".code-name").textContent = CURRENCY_NAMES[select.value];
 }
 
-function showResult(totalEl, detailEl, { from, to, base, total, reward = 0, feeLabel }) {
+function showResult(totalEl, detailEl, { from, to, base, baseLabel, total, reward = 0 }) {
   const number = Number.isFinite(total) ? formatNumber(round2(round2(total) - round2(reward))) : "—";
   totalEl.style.setProperty("--chars", number.length); // 位數越多字越小，見 style.css 的 .total
   totalEl.querySelector(".total-number").textContent = number;
   totalEl.querySelector(".total-unit").textContent = to;
 
   if (!Number.isFinite(total)) {
-    const missing = [from, to].filter((code) => !state.rates[code]);
-    detailEl.textContent = `目前沒有 ${missing.join("、")} 的匯率，請晚點再更新一次`;
+    detailEl.textContent = `目前沒有 ${from} 換 ${to} 的匯率，請晚點再更新一次`;
     return;
   }
 
@@ -101,55 +113,55 @@ function showResult(totalEl, detailEl, { from, to, base, total, reward = 0, feeL
   const fee = round2(round2(total) - round2(base));
   const sign = fee < 0 ? "−" : "＋";
   // \u00a0 是不能換行的空白：畫面太窄時只會斷在「＋」後面，數字不會單獨掉到下一行
-  detailEl.textContent = `中間價換算\u00a0${formatNumber(round2(base))}\u00a0${sign} ${feeLabel}\u00a0${formatNumber(Math.abs(fee))}`;
-}
-
-function setAppVisible(hasRates) {
-  els.appMain.classList.toggle("hidden", !hasRates);
-  els.emptyState.classList.toggle("hidden", hasRates);
+  detailEl.textContent = `${baseLabel}\u00a0${formatNumber(round2(base))}\u00a0${sign} 手續費\u00a0${formatNumber(Math.abs(fee))}`;
 }
 
 function updateMeta() {
-  const note = state.offline ? "（目前連不上匯率來源，可能不是最新）" : "";
-  els.lastUpdate.textContent = `匯率基準最後更新：${state.lastUpdate.slice(0, 16)}${note}`;
+  // 日期用斜線、卡別和日期之間用不能換行的空白，窄螢幕換行時才不會拆開
+  const visa = state.rates.visa.date.replaceAll("-", "/");
+  const mastercard = state.rates.mastercard.date.replaceAll("-", "/");
+  const dates = visa === mastercard
+    ? `VISA、Mastercard 官方匯率：${visa}`
+    : `官方匯率：VISA\u00a0${visa}、Mastercard\u00a0${mastercard}`;
+  els.lastUpdate.textContent = state.offline ? `${dates}\n目前連不上網站，先用上次的匯率` : dates;
 }
 
-function applyRates(payload) {
-  state.rates = payload.rates;
-  state.lastUpdate = payload.last_updated;
-  state.nextUpdate = payload.next_update;
+function showRates() {
   updateMeta();
-
-  setAppVisible(true);
+  els.appMain.classList.remove("hidden");
+  els.emptyState.classList.add("hidden");
   recalcAll();
 }
 
 function recalcCard() {
   const buy = els.cardBuy.value;
   const pay = els.cardPay.value;
-  const adj = numberFrom("card-adj");
-  const base = numberFrom("card-amount") * rateBetween(buy, pay);
-  const bill = base * (1 + (numberFrom("card-markup") + adj) / 100);
+  const { rate, label, rateLine } = cardRate(els.cardNetwork, buy, pay);
+  const base = numberFrom("card-amount") * rate;
+  const bill = base * (1 + numberFrom("card-markup") / 100);
   // 銀行的回饋條款多半排除手續費，所以用不含手續費的消費金額來算；算出負數就當作沒有回饋
-  const reward = Math.max(0, base * (1 + adj / 100) * (numberFrom("card-reward") / 100));
+  const reward = Math.max(0, base * (numberFrom("card-reward") / 100));
 
+  els.cardRateLine.textContent = rateLine;
   els.cardAmountUnit.textContent = buy;
   els.cardTotalLabel.textContent = reward > 0 ? "扣掉回饋後的實際花費" : "預計帳單金額";
   els.cardRewardDetail.textContent = reward > 0
     ? `預計帳單\u00a0${formatNumber(round2(bill))}\u00a0− 回饋\u00a0${formatNumber(round2(reward))}`
     : "";
-  showResult(els.cardTotal, els.cardDetail, { from: buy, to: pay, base, total: bill, reward, feeLabel: "手續費與微調" });
+  showResult(els.cardTotal, els.cardDetail, { from: buy, to: pay, base, baseLabel: label, total: bill, reward });
 }
 
 function recalcAtm() {
   const get = els.atmGet.value;
   const acc = els.atmAcc.value;
-  const base = numberFrom("atm-amount") * rateBetween(get, acc);
-  const total = base * (1 + numberFrom("atm-adj") / 100) * (1 + numberFrom("atm-pct") / 100) + numberFrom("atm-fix");
+  const { rate, label, rateLine } = cardRate(els.atmNetwork, get, acc);
+  const base = numberFrom("atm-amount") * rate;
+  const total = base * (1 + numberFrom("atm-pct") / 100) + numberFrom("atm-fix");
 
+  els.atmRateLine.textContent = rateLine;
   els.atmAmountUnit.textContent = get;
   els.atmFixUnit.textContent = acc;
-  showResult(els.atmTotal, els.atmDetail, { from: get, to: acc, base, total, feeLabel: "加價與手續費" });
+  showResult(els.atmTotal, els.atmDetail, { from: get, to: acc, base, baseLabel: label, total });
 }
 
 function recalcAll() {
@@ -168,54 +180,37 @@ function initCurrencySelects() {
   fillSelect(els.atmAcc, currencies, DEFAULT_SELECTS.atmAcc);
 }
 
-async function loadInitialRates() {
-  const cached = loadCachedRates();
-  if (cached) {
-    applyRates(cached);
-    if (!isStale(cached)) return;
+/** 讀最新的 rates.json；讀不到就繼續用手上的 */
+async function updateRates() {
+  try {
+    state.rates = await fetchRates();
+    state.offline = false;
+    saveCache(state.rates);
+  } catch (err) {
+    console.warn("讀不到 rates.json", err);
+    state.offline = true;
   }
-
-  // 第一次來，或存過的匯率過期了：先用手上較新的一份頂著，同時去抓最新的
-  const fromFile = await fetchRatesFromFile().catch(() => null);
-  if (fromFile) {
-    const newer = cached && cached.last_updated >= fromFile.last_updated ? cached : fromFile;
-    applyRates({ ...newer, rates: { ...fromFile.rates, ...newer.rates } }); // 舊紀錄缺的幣別用 rates.json 補齊
-  }
-  await updateRatesFromApi({ auto: true });
+  if (state.rates) showRates();
+  else els.emptyState.textContent = "連不上網站，請檢查網路後再按「更新匯率」。";
 }
 
-async function updateRatesFromApi({ auto = false } = {}) {
+async function onUpdateClick() {
+  const before = JSON.stringify(state.rates);
+  const text = els.btnUpdateText.textContent;
   els.btnUpdate.disabled = true;
-  const prev = els.btnUpdateText.textContent;
   els.btnUpdateText.textContent = "等等我喔⋯⋯";
-  try {
-    const payload = await fetchRatesFromApi();
-    saveCachedRates(payload);
-    state.offline = false;
-    applyRates(payload);
-    if (!auto) showToast("好囉～匯率更新完成！");
-  } catch (err) {
-    console.warn("匯率更新失敗", err);
-    state.offline = true;
-    if (state.rates) {
-      updateMeta();
-      showToast(`連不上匯率來源，先用 ${state.lastUpdate.slice(0, 10)} 的匯率`);
-    } else {
-      els.emptyState.textContent = "連不上匯率來源，請檢查網路後再按「更新匯率」。";
-    }
-  } finally {
-    els.btnUpdate.disabled = false;
-    els.btnUpdateText.textContent = prev;
-  }
+  await updateRates();
+  els.btnUpdate.disabled = false;
+  els.btnUpdateText.textContent = text;
+
+  if (!state.offline) showToast(JSON.stringify(state.rates) === before ? "已經是最新的匯率囉！" : "好囉～匯率更新完成！");
+  else if (state.rates) showToast("連不上網站，先用上次的匯率");
 }
 
 function initTabs() {
   els.tabs.forEach((tab) => {
     tab.addEventListener("click", () => {
       const target = tab.dataset.tab;
-      // 整頁的天空顏色跟著分頁換（見 style.css），手機最上方的狀態列也一起換
-      document.body.dataset.tab = target;
-      els.themeColor.content = getComputedStyle(document.body).getPropertyValue("--sky").trim();
       els.tabs.forEach((t) => {
         t.classList.toggle("active", t === tab);
         t.setAttribute("aria-selected", String(t === tab));
@@ -231,7 +226,7 @@ function bindInputs() {
     // 打完金額直接滾滑鼠滾輪，瀏覽器會把數字加減 1；先離開輸入框就不會誤改
     input.addEventListener("wheel", () => input.blur(), { passive: true });
   });
-  [els.cardBuy, els.cardPay, els.atmGet, els.atmAcc].forEach((el) => {
+  [els.cardBuy, els.cardPay, els.cardNetwork, els.atmGet, els.atmAcc, els.atmNetwork].forEach((el) => {
     el.addEventListener("change", recalcAll);
   });
 }
@@ -243,25 +238,26 @@ function reloadPageFresh() {
   window.location.replace(url.href);
 }
 
-// 從主畫面切回來時網頁不會重新載入，匯率過期了要自己再抓一次
-function refreshIfStale() {
-  if (document.hidden || !state.rates || els.btnUpdate.disabled) return;
-  if (isStale({ next_update: state.nextUpdate })) updateRatesFromApi({ auto: true });
+// 從主畫面切回來時網頁不會重新載入，要自己看有沒有新的匯率
+function refreshOnReturn() {
+  if (!document.hidden) updateRates();
 }
 
 els.btnReload.addEventListener("click", reloadPageFresh);
 
 // 手機可能還留著舊版網頁，卻載到這支新程式；或網路不穩，rates.js 沒載到。
 // 這時重新載入一次，換成完整的新版網頁；一分鐘內不重複，避免一直重載。
-const pageIsComplete = typeof loadCachedRates === "function" && Object.values(els).every((el) => el !== null);
+const pageIsComplete = typeof loadCache === "function" && Object.values(els).every((el) => el !== null);
 if (pageIsComplete) {
-  els.btnUpdate.addEventListener("click", () => updateRatesFromApi());
-  document.addEventListener("visibilitychange", refreshIfStale);
+  els.btnUpdate.addEventListener("click", onUpdateClick);
+  document.addEventListener("visibilitychange", refreshOnReturn);
   initTabs();
   bindInputs();
   initCurrencySelects();
   recalcAll();
-  loadInitialRates();
+  state.rates = loadCache(); // 先用手機裡存的，畫面馬上出來，再去讀最新的
+  if (state.rates) showRates();
+  updateRates();
 } else {
   const lastReload = Number(new URLSearchParams(window.location.search).get("_")) || 0;
   if (Date.now() - lastReload > 60000) {

@@ -1,31 +1,29 @@
-/* 畫面概念：一張登機證，飛在雲海上。
-   幣別代碼（JPY → TWD）就像機票上的機場代碼，撕線下面的黃色存根是試算結果。 */
+/* 畫面概念：一頁旅行手帳。
+   方格紙上貼著一張插圖，兔子開飛機，從標價幣別的地標飛到結帳幣別的地標；
+   試算結果寫在撕下來的黃色紙條上，用藍色麥克筆圈起來。
+   顏色各有用途：紅色是路線和提示，藍色圈出答案，黃色只給試算結果。 */
 
 :root {
-  --ink: #4b342d;
-  --ink-soft: #70544a;
-  --paper: #ffffff;
-  --ground: #fffaf5; /* 雲海，也是下半頁的底色 */
-  --honey: #ffd970; /* 只給試算結果用 */
-  --honey-deep: #f0bf45;
+  color-scheme: light;
+  --ink: #43201c;
+  --ink-soft: #76544b;
+  --ground: #f6f1e5;
+  --paper: #fffdf8;
+  --yellow: #ffdc5e;
+  --red: #c8321f;
+  --blue: #2a63c4;
 
-  /* 刷卡分頁：草莓牛奶色的天空 */
-  --sky: #ffc6d3;
-  --sky-deep: #ee9db1;
-  --tint: #fff0f3;
-  --accent: #b92f53;
-
-  --radius-l: 26px;
-  --radius-m: 16px;
-  --notch: 11px; /* 登機證撕線兩端的半圓缺口 */
+  --marker: "LXGW Marker Gothic", "PingFang TC", "Microsoft JhengHei UI", sans-serif;
+  --frame: 15px 6px 18px 7px / 7px 17px 6px 16px; /* 手繪的框：四個角不一樣圓 */
 }
 
-/* ATM 分頁：晴天 */
-body[data-tab="atm"] {
-  --sky: #acd9f1;
-  --sky-deep: #74b4d6;
-  --tint: #eaf6fc;
-  --accent: #17628e;
+/* 插圖的天空：刷卡是清晨，ATM 是白天 */
+#panel-card {
+  --sky: #f7bfa6;
+}
+
+#panel-atm {
+  --sky: #8fc9de;
 }
 
 *,
@@ -36,13 +34,15 @@ body[data-tab="atm"] {
 
 body {
   margin: 0;
-  background-color: var(--sky);
+  background:
+    linear-gradient(#43201c12 1px, transparent 1px) 0 0 / 22px 22px,
+    linear-gradient(90deg, #43201c12 1px, transparent 1px) 0 0 / 22px 22px,
+    url("paper.jpg") 0 0 / 660px 660px,
+    var(--ground);
   color: var(--ink);
-  font: 400 1rem / 1.6 "Huninn", ui-rounded, "PingFang TC", "Microsoft JhengHei UI", sans-serif;
-  font-synthesis: none; /* 粉圓體只有一種粗細，硬加粗會糊掉；輕重改用大小和顏色區分 */
+  font: 500 1rem / 1.6 "PingFang TC", "Microsoft JhengHei UI", "Noto Sans TC", sans-serif;
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
-  transition: background-color 0.4s ease;
 }
 
 h1,
@@ -54,7 +54,6 @@ fieldset {
   margin: 0;
   padding: 0;
   border: 0;
-  font-weight: 400;
 }
 
 button,
@@ -68,9 +67,30 @@ a {
   color: inherit;
 }
 
+/* 手寫字：標題、按鈕、幣別和金額。這個字型只有一種粗細，不要讓瀏覽器硬加粗；
+   還沒載入時先用手機內建的粗體字 */
+h1,
+h2,
+legend,
+summary,
+dt,
+.tab,
+.btn,
+.code-value,
+.input,
+.choice,
+.note-label,
+.total,
+.notice,
+.toast {
+  font-family: var(--marker);
+  font-weight: 700;
+  font-synthesis: none;
+}
+
 :focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 3px;
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
 }
 
 .hidden {
@@ -83,101 +103,102 @@ a {
   height: 1.3em;
   fill: none;
   stroke: currentColor;
-  stroke-width: 2;
+  stroke-width: 2.2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
 .page {
-  position: relative;
   isolation: isolate;
   overflow: hidden;
   min-height: 100vh;
-  padding: 1.25rem max(1rem, calc(50vw - 30rem)) 3rem;
+  padding: 1rem max(1rem, calc(50vw - 18rem)) 3rem;
 }
 
-/* ---------- 標題與兔子飛機 ---------- */
+/* ---------- 標題：一個一個貼上去的字 ---------- */
 
-.hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-  gap: 0.75rem;
+h1 {
+  font-size: clamp(2.2rem, 12.6vw, 5rem);
+  line-height: 1.12;
+  white-space: nowrap;
+  -webkit-text-stroke: 0.024em var(--ink);
+  text-shadow:
+    0.05em 0 #fff,
+    -0.05em 0 #fff,
+    0 0.05em #fff,
+    0 -0.05em #fff,
+    0.036em 0.036em #fff,
+    -0.036em 0.036em #fff,
+    0.036em -0.036em #fff,
+    -0.036em -0.036em #fff,
+    0.03em 0.1em 0.02em #43201c38;
 }
 
-.hero h1 {
-  font-size: clamp(1.5rem, 8vw, 3.25rem);
-  line-height: 1.15;
+h1 span {
+  display: inline-block;
+}
+
+h1 span:nth-child(3n + 1) {
+  transform: rotate(-4deg);
+}
+
+h1 span:nth-child(3n + 2) {
+  transform: translateY(0.03em) rotate(2.5deg) scale(1.05);
+}
+
+h1 span:nth-child(5) {
+  transform: translateY(0.06em) rotate(5deg) scale(0.92);
 }
 
 .hero p {
-  margin-top: 0.4rem;
-  font-size: 0.95rem;
+  margin-top: 0.3rem;
+  font-size: 0.875rem;
   line-height: 1.5;
+  text-wrap: balance;
 }
 
-.plane {
-  width: clamp(5.5rem, 27vw, 16rem);
-  height: auto;
-  overflow: visible;
-}
-
-.plane-cloud {
-  fill: #fff;
-  opacity: 0.7;
-}
-
-.plane-body {
-  transform-origin: 50% 60%;
-  animation: sway 5s ease-in-out infinite;
-}
-
-@keyframes sway {
-  0%,
-  100% {
-    transform: translateY(3px) rotate(-5deg);
-  }
-  50% {
-    transform: translateY(-5px) rotate(-1deg);
-  }
-}
-
-/* ---------- 分頁 ---------- */
+/* ---------- 分頁：從紙上緣露出來的索引標籤 ---------- */
 
 .notice {
   margin-top: 1rem;
   padding: 1rem 1.25rem;
-  border-radius: var(--radius-m);
+  border: 2px solid var(--ink);
+  border-radius: var(--frame);
   background: var(--paper);
 }
 
 .tabs {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  margin: 1rem 0 0.75rem;
-  padding: 4px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.45);
+  align-items: end;
+  gap: 6px;
+  margin: 0.7rem 0 -1px; /* 和白紙疊 1px，交界才不會透出細縫 */
 }
 
 .tab {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.4em;
-  min-height: 46px;
-  padding: 0.25rem 0.4rem;
+  gap: 0.35em;
+  min-height: 44px;
+  padding: 0.25rem 0.3rem;
   border: 0;
-  border-radius: 999px;
-  background: transparent;
-  font-size: clamp(0.8rem, 3.7vw, 1.05rem);
+  border-radius: 13px 10px 0 0 / 11px 14px 0 0;
+  background: #e6dac3;
+  box-shadow: inset 0 -7px 6px -6px #43201c40; /* 沒選的那張被白紙壓在下面 */
+  font-size: clamp(0.8rem, 3.75vw, 1.1rem);
   line-height: 1.25;
   cursor: pointer;
 }
 
 .tab.active {
+  min-height: 48px;
   background: var(--paper);
-  color: var(--accent);
+  box-shadow: none;
+}
+
+.tab.active .icon {
+  color: var(--red);
 }
 
 .panel {
@@ -188,128 +209,135 @@ a {
   display: block;
 }
 
-/* ---------- 登機證 ---------- */
+/* ---------- 白紙：插圖、幣別、金額 ---------- */
 
-.flight {
+/* 下緣的撕紙邊畫在底圖裡，整張一起拉伸 */
+.sheet {
   position: relative;
+  padding: 10px 10px 2.1rem;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 420' preserveAspectRatio='none'%3E%3Cpath transform='translate(0 4)' fill='%2343201c' opacity='.17' d='M0 0l360 0 0 406 0 .8-6.5 .6-10 .3-11.6-.4-10.1-.5-5.1 1.9-8.4 .8-9.3-1.6-8.8 .5-11.9-.2-6.3-.1-10.5-.4-10.7-1-5.5 .2-12.2 1.3-9.7-.4-6.3-.1-7.9-1.2-13 1-6.4-1.1-12 2.8-4.5 1.2-13.2 .5-8.6-3-7.3 .5-8.7-1.3-6.9 1.2-9.9-2.5-13.1 .3-6.3 .7-8-.2-10.8 .9-8.3-.2-10.1 .2-7.8-.1-11.3 1.2-8.1 .6-7.3-.6-10.4-.8-8.8-.7-7.2 .7-1.2-1.8 0-406z'/%3E%3Cpath fill='%23e9dcc8' d='M0 0l360 0 0 406 0 .8-6.5 .6-10 .3-11.6-.4-10.1-.5-5.1 1.9-8.4 .8-9.3-1.6-8.8 .5-11.9-.2-6.3-.1-10.5-.4-10.7-1-5.5 .2-12.2 1.3-9.7-.4-6.3-.1-7.9-1.2-13 1-6.4-1.1-12 2.8-4.5 1.2-13.2 .5-8.6-3-7.3 .5-8.7-1.3-6.9 1.2-9.9-2.5-13.1 .3-6.3 .7-8-.2-10.8 .9-8.3-.2-10.1 .2-7.8-.1-11.3 1.2-8.1 .6-7.3-.6-10.4-.8-8.8-.7-7.2 .7-1.2-1.8 0-406z'/%3E%3Cpath fill='%23fffdf8' d='M0 0l360 0 0 406 0-.4-6.5 .1-10-.3-11.6-.5-10.1 0-5.1 1.5-8.4 .5-9.3-1.3-8.8 0-11.9-.3-6.3-.3-10.5-.2-10.7-.4-5.5 .1-12.2 1.6-9.7-.2-6.3 0-7.9-1.6-13 1.6-6.4-1.1-12 1.9-4.5 .5-13.2 .4-8.6-2-7.3 1.3-8.7-1.6-6.9 1.1-9.9-2.1-13.1 .3-6.3 .3-8-.3-10.8 .3-8.3 .4-10.1-.5-7.8 .6-11.3 .5-8.1 .5-7.3-.8-10.4 .3-8.8-.1-7.2 .4-1.2-.2 0-406z'/%3E%3C/svg%3E") 0 0 / 100% 100%;
 }
 
-/* 雲海：從登機證下緣往下鋪滿整頁，超出的部分由 .page 裁掉。
-   雲的圖裡面不能用變數，要換底色時 %23fffaf5 記得跟 --ground 一起改 */
-.flight::before,
-.flight::after {
+.sheet::before {
   content: "";
   position: absolute;
   z-index: -1;
-  left: 50%;
-  width: 100vw;
-  margin-left: -50vw;
+  inset: 0 0 1.5rem;
+  box-shadow: 0 0 9px #43201c2e;
 }
 
-.flight::before {
-  bottom: 28px;
-  height: 90px;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 480 90'%3E%3Cg fill='%23fff' opacity='.55'%3E%3Ccircle cx='52' cy='62' r='50'/%3E%3Ccircle cx='140' cy='72' r='46'/%3E%3Ccircle cx='226' cy='58' r='56'/%3E%3Ccircle cx='318' cy='74' r='44'/%3E%3Ccircle cx='408' cy='60' r='54'/%3E%3C/g%3E%3Cg fill='%23fffaf5'%3E%3Ccircle cx='0' cy='82' r='46'/%3E%3Ccircle cx='76' cy='92' r='44'/%3E%3Ccircle cx='158' cy='84' r='54'/%3E%3Ccircle cx='246' cy='96' r='46'/%3E%3Ccircle cx='330' cy='84' r='56'/%3E%3Ccircle cx='412' cy='94' r='42'/%3E%3Ccircle cx='480' cy='82' r='46'/%3E%3C/g%3E%3C/svg%3E")
-    repeat-x center bottom / 480px 90px;
-}
-
-.flight::after {
-  top: calc(100% - 29px);
-  height: 4000px;
-  background: var(--ground);
-}
-
-.ticket {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  filter: drop-shadow(0 7px 0 var(--sky-deep));
-}
-
-/* 撕線兩端的半圓缺口：靠撕線的窄邊用漸層挖一個洞，往外推半個洞再重複，兩端就各有一半；
-   其餘用整片底色補滿 */
-.ticket-main,
-.ticket-stub {
-  --hole: #0000 calc(var(--notch) - 0.5px), var(--fill) var(--notch);
-  --solid: linear-gradient(var(--fill), var(--fill));
-  --edge: calc(var(--notch) * 2);
-  --rest: calc(100% - var(--edge) + 1px);
-  --shift: calc(var(--notch) * -1);
-  container-type: inline-size; /* 讓裡面的大字可以依登機證的寬度縮放（cqi） */
-  padding: 1.25rem;
-}
-
-.ticket-main {
-  --fill: var(--paper);
-  border-radius: var(--radius-l) var(--radius-l) 0 0;
-  background:
-    radial-gradient(circle at var(--notch) 100%, var(--hole)) var(--shift) 100% / 100% var(--edge) repeat-x,
-    var(--solid) top / 100% var(--rest) no-repeat;
-}
-
-.ticket-stub {
-  --fill: var(--honey);
+.scene {
   position: relative;
-  margin-top: -1px; /* 疊 1px，螢幕縮放 125%／150% 時交界才不會透出細縫 */
-  border-radius: 0 0 var(--radius-l) var(--radius-l);
-  background:
-    radial-gradient(circle at var(--notch) 0, var(--hole)) var(--shift) 0 / 100% var(--edge) repeat-x,
-    var(--solid) bottom / 100% var(--rest) no-repeat;
 }
 
-/* 撕線 */
-.ticket-stub::before {
-  content: "";
+.scene-view {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 2.5px solid var(--ink);
+  border-radius: var(--frame);
+}
+
+.scene-view symbol {
+  overflow: visible;
+}
+
+.route-line {
+  fill: none;
+  stroke: var(--red);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-dasharray: 5 4.6;
+}
+
+.route-start {
+  fill: #fff;
+  stroke: var(--red);
+  stroke-width: 2.6;
+}
+
+/* 兔子是貼紙，會稍微超出插圖的框 */
+.plane {
   position: absolute;
-  top: -1px;
-  left: calc(var(--notch) + 6px);
-  right: calc(var(--notch) + 6px);
-  border-top: 2px dashed var(--honey-deep);
+  top: -8%;
+  left: 34.5%;
+  width: 30%;
+  height: auto;
+  overflow: visible;
+  animation: sway 5s ease-in-out infinite;
 }
 
-.route {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
+@keyframes sway {
+  0%,
+  100% {
+    transform: translateY(2px) rotate(-4deg);
+  }
+  50% {
+    transform: translateY(-3px) rotate(0deg);
+  }
+}
+
+.codes {
+  container-type: inline-size; /* 讓代碼可以依白紙的寬度縮放（cqi） */
+  display: flex;
+  justify-content: space-between;
   gap: 0.5rem;
+  margin: 0.5rem 0.4rem 0;
 }
 
 .code {
   position: relative;
   display: grid;
-  justify-items: start;
+  grid-template-columns: auto auto;
+  align-items: baseline;
+  justify-content: start;
+  column-gap: 0.3rem;
 }
 
 .code-to {
-  justify-items: end;
+  justify-content: end;
+}
+
+.code label {
+  grid-column: 1 / -1;
+}
+
+.code-to label {
+  text-align: right;
 }
 
 .code label,
-.field label,
+.field > label,
+.field-label,
+.rate,
 .code-name {
-  font-size: 0.875rem;
-  line-height: 1.4;
   color: var(--ink-soft);
+  font-size: 0.85rem;
+  line-height: 1.4;
 }
 
 .code-value {
-  display: flex;
-  align-items: center;
-  font-size: 2.5rem;
-  font-size: clamp(2rem, 13.5cqi, 4rem);
-  line-height: 1.15;
-  letter-spacing: 0.01em;
+  font-size: 2.4rem;
+  font-size: clamp(2.2rem, 13.8cqi, 4rem);
+  line-height: 1.1;
+  -webkit-text-stroke: 0.018em;
 }
 
-/* 代碼旁的小箭頭，提示這裡可以點開選幣別 */
-.code-value::after {
+.code-name {
+  white-space: nowrap;
+}
+
+/* 小箭頭：提示這裡可以點開選幣別。用一筆畫的圖形當遮罩；用邊框拼的話，iPhone 上轉角會有一條細縫 */
+.code-name::after {
+  --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23000' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 2l4 4 4-4'/%3E%3C/svg%3E");
   content: "";
-  width: 0.2em;
-  height: 0.2em;
-  margin: -0.1em 0.08em 0 0.22em;
-  border: solid var(--accent);
-  border-width: 0 0.07em 0.07em 0;
-  border-radius: 0.02em;
-  transform: rotate(45deg);
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.5rem;
+  margin: 0 0 0.08rem 0.25rem;
+  background: var(--red);
+  -webkit-mask: var(--arrow) center / contain no-repeat;
+  mask: var(--arrow) center / contain no-repeat;
 }
 
 /* 真正的選單是透明的，蓋在整塊代碼上，手機點了一樣會跳出原生選單 */
@@ -332,60 +360,51 @@ a {
   color: var(--ink);
 }
 
-.route-path {
-  justify-self: center;
-  width: 100%;
-  max-width: 11rem;
-  overflow: visible;
-}
-
-.route-dots {
-  fill: none;
-  stroke: var(--sky-deep);
-  stroke-width: 3.5;
-  stroke-linecap: round;
-  stroke-dasharray: 0 8.6;
-}
-
-.route-plane {
-  fill: var(--accent);
-}
-
 /* ---------- 輸入欄位 ---------- */
 
 .field {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: end;
-  gap: 0.3rem;
+  gap: 0.25rem;
 }
 
 .field-amount {
-  margin-top: 1rem;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.5rem;
+  margin-top: 0.6rem;
+  padding: 0 0.4rem;
+}
+
+/* 金額右上角：官網公布的匯率 */
+.rate {
+  text-align: right;
 }
 
 .input {
   display: flex;
   align-items: center;
   min-height: 48px;
-  padding-right: 0.9rem;
-  border-radius: var(--radius-m);
-  background: var(--tint);
+  padding-right: 0.8rem;
+  border: 2px solid var(--ink);
+  border-radius: var(--frame);
+  background: var(--paper);
 }
 
 .input:focus-within {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--blue);
+  outline-offset: 1px;
 }
 
 .input input {
   flex: 1;
   min-width: 0;
   align-self: stretch;
-  padding: 0 0.25rem 0 0.9rem;
+  padding: 0 0.25rem 0 0.8rem;
   border: 0;
   outline: 0;
   background: none;
-  font-size: 1.125rem;
+  font-size: 1.2rem;
   -moz-appearance: textfield;
   appearance: textfield;
 }
@@ -406,50 +425,145 @@ a {
 }
 
 .field-amount .input {
-  min-height: 60px;
+  grid-column: 1 / -1;
+  min-height: 54px;
 }
 
 .field-amount .input input {
-  font-size: 1.85rem;
+  font-size: 1.75rem;
 }
 
 .field-amount .unit {
-  font-size: 1.125rem;
+  font-size: 1.1rem;
 }
 
-/* ---------- 試算結果 ---------- */
-
-.stub-label {
-  font-size: 1rem;
+/* 二選一：VISA、Mastercard */
+.choice {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
 }
 
-/* 數字越長字越小，一行放得下：--chars 是位數，由 app.js 填入 */
+.choice label {
+  position: relative;
+  display: grid;
+  min-height: 48px;
+}
+
+.choice input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.choice span {
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--ink);
+  border-radius: var(--frame);
+  background: var(--paper);
+}
+
+.choice input:checked + span {
+  background: var(--ink);
+  color: #fff;
+}
+
+.choice input:focus-visible + span {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+
+/* ---------- 黃色紙條：試算結果 ---------- */
+
+.note {
+  position: relative;
+  container-type: inline-size; /* 讓金額可以依紙條的寬度縮放（cqi） */
+  margin: -1.1rem -0.25rem 0;
+  padding: 1.15rem 1.5rem 1.4rem;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 200' preserveAspectRatio='none'%3E%3Cpath transform='translate(1 3.5)' fill='%2343201c' opacity='.17' d='M8 6.2l7 .7 11.2 0 9.8 .6 10.3-1.5 9.5-.5 8-.4 5.2 1.7 11.3 .6 9.8-.9 7.1 .3 10.8 2.4 10.8 .5 5.8-.5 10.3-2.6 8.2-.2 11.6 0 6.5-1.6 7.8-2.4 13.3 2.9 5.3-1.4 12.9 1.3 4.9-1.7 11.2 .2 10.6-.7 7.1 1.2 9-1.5 11.3 1 4.6-.3 11.4 .5 7.3 1.2 8.8 .5 12 .5 8.7-1.1 10.4-.1 9.4-1.5 4.3 2.1 10.6-.2 9.9 1.8 1.7 1.6-.9 8.2-.7 7-.9 10.6 .2 11 1.2 10.1 1.6 5.4-1.5 8.5 1.6 13.6 .2 6.7 .7 8.1-.5 12.2 2.1 4.3 .2 13 .7 6-1.2 8.3-1.7 10.7-2.5 10-.3 6.2 1.3 9.5 .9 10.9-2.2 1.5-8.5 .2-8.3-.2-8.3-.5-12.9 .4-5.1 1-9.1 2.1-9.5-1.2-8.3-2.7-10.8 .2-10.3-2.1-6.2 .4-12.1 0-9.2 .2-9.7 .1-9.1 1.2-7.2-.8-10.1 1.9-8.1-1.3-7.5 .8-8.2-.8-10.9 0-11.2 1.7-10-.8-7.7 1.7-8.7 .5-7.8 1.2-7.8-1.1-13-.6-6.3 .4-11.7-.5-8.3 3-8-.4-6.2-.7-12.1-.4-6.4 0-12.1-1.2-6-.1-11.3-.7-2.7-2.4-.8-11.4 .7-8 2.1-8.4 .3-7.9-1.4-11.2 .7-9.5 .1-4.9-.1-9.2 .9-11.9-.3-6.2-2.8-12 .9-7.7 .8-8.6 .5-11.4-1.6-8.6 2-6.9-.1-10-1.6-11.2 1.4-8.6-.5-7.4z'/%3E%3Cpath fill='%23fff4c9' d='M8 6.2l7 .7 11.2 0 9.8 .6 10.3-1.5 9.5-.5 8-.4 5.2 1.7 11.3 .6 9.8-.9 7.1 .3 10.8 2.4 10.8 .5 5.8-.5 10.3-2.6 8.2-.2 11.6 0 6.5-1.6 7.8-2.4 13.3 2.9 5.3-1.4 12.9 1.3 4.9-1.7 11.2 .2 10.6-.7 7.1 1.2 9-1.5 11.3 1 4.6-.3 11.4 .5 7.3 1.2 8.8 .5 12 .5 8.7-1.1 10.4-.1 9.4-1.5 4.3 2.1 10.6-.2 9.9 1.8 1.7 1.6-.9 8.2-.7 7-.9 10.6 .2 11 1.2 10.1 1.6 5.4-1.5 8.5 1.6 13.6 .2 6.7 .7 8.1-.5 12.2 2.1 4.3 .2 13 .7 6-1.2 8.3-1.7 10.7-2.5 10-.3 6.2 1.3 9.5 .9 10.9-2.2 1.5-8.5 .2-8.3-.2-8.3-.5-12.9 .4-5.1 1-9.1 2.1-9.5-1.2-8.3-2.7-10.8 .2-10.3-2.1-6.2 .4-12.1 0-9.2 .2-9.7 .1-9.1 1.2-7.2-.8-10.1 1.9-8.1-1.3-7.5 .8-8.2-.8-10.9 0-11.2 1.7-10-.8-7.7 1.7-8.7 .5-7.8 1.2-7.8-1.1-13-.6-6.3 .4-11.7-.5-8.3 3-8-.4-6.2-.7-12.1-.4-6.4 0-12.1-1.2-6-.1-11.3-.7-2.7-2.4-.8-11.4 .7-8 2.1-8.4 .3-7.9-1.4-11.2 .7-9.5 .1-4.9-.1-9.2 .9-11.9-.3-6.2-2.8-12 .9-7.7 .8-8.6 .5-11.4-1.6-8.6 2-6.9-.1-10-1.6-11.2 1.4-8.6-.5-7.4z'/%3E%3Cpath fill='%23ffdc5e' d='M8 7.9l7 .6 11.2-.5 9.8 .2 10.3-1 9.5-.6 8-.1 5.2 1.9 11.3 .3 9.8-.2 7.1-.1 10.8 1.7 10.8 1 5.8-.2 10.3-1.1 8.2-.2 11.6-.7 6.5-2 7.8-2.2 13.3 1.8 5.3-1.9 12.9 1.4 4.9-.1 11.2 1.2 10.6-1.1 7.1 1.8 9-1.7 11.3 1.1 4.6-.8 11.4-.1 7.3 1.1 8.8 .7 12-.3 8.7-.8 10.4 .2 9.4-1 4.3 1.6 10.6-.9 9.9 .9-.2 .9-.7 8.2 .2 7-.5 10.6-.1 11 .7 10.1 1.5 5.4-1.5 8.5 1.9 13.6-.4 6.7 .3 8.1-.5 12.2 1.6 4.3 .4 13 .1 6-.7 8.3-1.4 10.7-2 10-.1 6.2 .3 9.5 .7 10.9 .4-.1-8.5 .2-8.3 .8-8.3-1-12.9 .1-5.1-.2-9.1 1.7-9.5-.4-8.3-2-10.8 .8-10.3-2.1-6.2-.3-12.1 .3-9.2-.3-9.7-.5-9.1 .5-7.2-.4-10.1 1.6-8.1-1.4-7.5 1.8-8.2 .3-10.9 0-11.2 1.4-10-.8-7.7 1.8-8.7-.4-7.8 1.4-7.8-1.3-13-.3-6.3 .4-11.7-.6-8.3 2.2-8-.6-6.2-.7-12.1-.4-6.4 .1-12.1-1.3-6 .1-11.3-.3-.2-.1-.7-11.4 .1-8 1.8-8.4 .5-7.9-.5-11.2 .6-9.5 0-4.9-.1-9.2 1.1-11.9-.2-6.2-2.5-12 .6-7.7 .2-8.6 .4-11.4-1.8-8.6 1.5-6.9 0-10-1.8-11.2 1-8.6-.1-7.4z'/%3E%3C/svg%3E") 0 0 / 100% 100%;
+  transform: rotate(-0.8deg);
+}
+
+/* 黏住紙條的紙膠帶 */
+.note::before {
+  content: "";
+  position: absolute;
+  top: -0.55rem;
+  right: 1.6rem;
+  width: 5.2rem;
+  height: 1.4rem;
+  background: repeating-linear-gradient(115deg, #7fa9e0cc 0 7px, #a9c6ebcc 7px 14px);
+  clip-path: polygon(0 0, 3% 12%, 0 25%, 3% 38%, 0 50%, 3% 63%, 0 75%, 3% 88%, 0 100%, 100% 100%, 97% 88%, 100% 75%, 97% 63%, 100% 50%, 97% 38%, 100% 25%, 97% 12%, 100% 0);
+  transform: rotate(4deg);
+}
+
+.note-label {
+  font-size: 1.05rem;
+}
+
 .total {
   display: flex;
   align-items: baseline;
-  gap: 0.35rem;
-  line-height: 1.15;
+  gap: 0.5rem;
+  margin: 0.2rem 0 0.4rem -0.4rem;
 }
 
-.total-number {
+.answer {
+  position: relative;
+  padding: max(0.12em, 0.36rem) max(0.36em, var(--chars, 6) * 0.036em); /* 數字越長，圈的兩頭要留越寬才不會壓到字 */
   font-size: 2.5rem;
-  font-size: clamp(1.25rem, calc((100cqi - 3.5rem) / (var(--chars, 6) * 0.58)), 4rem);
-  overflow-wrap: anywhere;
-  min-width: 0;
+  /* 數字越長字越小，一行放得下：--chars 是位數，由 app.js 填在 .total */
+  font-size: clamp(1.25rem, calc((100cqi - 3rem) / (var(--chars, 6) * 0.57 + 0.5)), 3.6rem);
+  line-height: 1;
+  -webkit-text-stroke: 0.014em;
+}
+
+/* 麥克筆圈起來 */
+.ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--blue);
+  stroke-width: 3.6;
+  stroke-linecap: round;
+}
+
+/* 像拿筆畫出來。虛線只在動畫裡用，畫完一定是完整的一圈 */
+.ring path {
+  animation: circle-it 0.7s ease-out backwards 0.25s;
+}
+
+@keyframes circle-it {
+  from {
+    stroke-dasharray: 1 3;
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dasharray: 1 3;
+    stroke-dashoffset: 0;
+  }
 }
 
 .total-unit {
-  font-size: 1.25rem;
+  font-size: 1.2rem;
 }
 
-.stub-detail {
-  margin-top: 0.35rem;
+.note-detail {
+  margin-top: 0.2rem;
   font-size: 0.875rem;
   line-height: 1.5;
   word-break: keep-all; /* 太窄要換行時，不要把「手續費」拆成兩行 */
 }
 
-.stub-detail:empty {
+.note-detail:empty {
   display: none;
 }
 
@@ -459,39 +573,52 @@ a {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.75rem;
-  margin-top: 2rem;
+  margin-top: 1.75rem;
   min-width: 0;
 }
 
 .costs legend {
   padding: 0;
-  margin-bottom: 0.5rem;
-  font-size: 1.125rem;
+  margin-bottom: 0.4rem;
+  font-size: 1.25rem;
 }
 
-.costs .field:nth-of-type(3) {
+.field-wide {
   grid-column: 1 / -1;
 }
 
 /* ---------- 匯率資訊、官方連結 ---------- */
 
+/* 分隔線沿用插圖裡的路線：紅色虛線，從一個小圓點出發 */
+.extras,
+.help {
+  position: relative;
+  margin-top: 1.75rem;
+  padding-top: 1.5rem;
+  border-top: 2.5px dashed var(--red);
+}
+
+.extras::before,
+.help::before {
+  content: "";
+  position: absolute;
+  top: -7.5px;
+  left: 0;
+  width: 13px;
+  height: 13px;
+  border: 3px solid var(--red);
+  border-radius: 50%;
+  background: #fff;
+}
+
 .extras {
   display: grid;
   gap: 1.5rem;
-  margin-top: 1.75rem;
-  padding-top: 1.5rem;
-  border-top: 2px dashed var(--sky-deep);
 }
 
 .extras p {
-  margin-bottom: 0.6rem;
-}
-
-.rates-source {
-  display: inline-block;
-  margin-top: 0.6rem;
-  color: var(--ink-soft);
-  font-size: 0.875rem;
+  margin-bottom: 0.5rem;
+  white-space: pre-line; /* 連不上網站時，匯率日期下面會多一行說明 */
 }
 
 .btn-row {
@@ -507,32 +634,29 @@ a {
   gap: 0.4em;
   min-width: 0;
   min-height: 48px;
-  padding: 0.25rem 0.75rem;
-  border: 2px solid var(--sky-deep);
-  border-radius: 999px;
+  padding: 0.25rem 0.4rem;
+  border: 2px solid var(--ink);
+  border-radius: var(--frame);
   background: var(--paper);
-  font-size: 0.95rem;
   line-height: 1.25;
+  white-space: nowrap;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color 0.15s ease;
 }
 
 .btn .icon {
-  color: var(--accent);
+  color: var(--red);
 }
 
 .btn:active:not(:disabled) {
-  background: var(--sky);
+  background: #eadfc9;
 }
 
 @media (hover: hover) {
-  .btn:hover:not(:disabled) {
-    background: var(--tint);
-  }
-
-  .tab:not(.active):hover {
-    background: rgba(255, 255, 255, 0.35);
+  .btn:hover:not(:disabled),
+  .tab:not(.active):hover,
+  .choice input:not(:checked):hover + span {
+    background: #f1e7d3;
   }
 }
 
@@ -553,8 +677,7 @@ a {
 /* ---------- 小抄 ---------- */
 
 .help {
-  margin-top: 1.5rem;
-  border-top: 2px dashed var(--sky-deep);
+  padding-top: 0.6rem;
 }
 
 .help summary {
@@ -562,8 +685,8 @@ a {
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  min-height: 60px;
-  font-size: 1.125rem;
+  min-height: 56px;
+  font-size: 1.25rem;
   list-style: none;
   cursor: pointer;
 }
@@ -573,7 +696,7 @@ a {
 }
 
 .help summary .icon {
-  color: var(--accent);
+  color: var(--red);
   transition: transform 0.2s ease;
 }
 
@@ -591,12 +714,16 @@ a {
   display: flex;
   align-items: center;
   gap: 0.4em;
-  color: var(--accent);
-  font-size: 1.125rem;
+  font-size: 1.2rem;
+}
+
+.help-body h2 .icon {
+  color: var(--red);
 }
 
 .help-body dt {
   margin-top: 0.75rem;
+  font-size: 1.05rem;
 }
 
 .help-body dd {
@@ -606,8 +733,7 @@ a {
 }
 
 .help-body strong {
-  color: var(--accent);
-  font-weight: 400;
+  color: var(--ink);
   white-space: nowrap;
 }
 
@@ -622,10 +748,9 @@ a {
   transform: translateX(-50%) translateY(calc(100% + 1.5rem));
   visibility: hidden;
   background: var(--ink);
-  color: #fffaf5;
-  padding: 0.75rem 1.25rem;
-  border-radius: 999px;
-  font-size: 0.95rem;
+  color: #fffaf0;
+  padding: 0.7rem 1.25rem;
+  border-radius: var(--frame);
   transition: transform 0.25s ease, visibility 0.25s;
   z-index: 100;
   pointer-events: none;
@@ -636,79 +761,89 @@ a {
   visibility: visible;
 }
 
-/* ---------- 很窄的手機：拿掉按鈕裡的小圖示，字才不會被擠到換行 ---------- */
+/* ---------- 很窄的手機：幣別名稱放到代碼下面，拿掉按鈕裡的小圖示 ---------- */
+
+@container (max-width: 285px) {
+  .code {
+    grid-template-columns: auto;
+  }
+
+  .code-to {
+    justify-items: end;
+  }
+}
 
 @media (max-width: 359px) {
   .tab .icon,
   .official .icon {
     display: none;
   }
-
-  .btn {
-    padding: 0.25rem 0.4rem;
-  }
 }
 
-/* ---------- 平板、電腦：登機證改成橫的，存根在右邊 ---------- */
+/* ---------- 電腦、橫放的平板：黃色紙條貼在白紙右邊 ---------- */
 
-@media (min-width: 760px) {
+@media (min-width: 900px) {
   .page {
-    padding-top: 2rem;
+    padding: 1.75rem max(1rem, calc(50vw - 31rem)) 3rem;
+  }
+
+  h1 {
+    font-size: 5.5rem;
+  }
+
+  .hero {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 2rem;
   }
 
   .hero p {
-    font-size: 1.05rem;
+    max-width: 17rem;
+    margin-bottom: 0.4rem;
+    font-size: 1rem;
   }
 
   .tabs {
-    width: 30rem;
-    margin-top: 1.25rem;
+    width: min(30rem, 100% - 23.5rem);
+    margin-left: 1rem;
   }
 
-  .plane {
-    margin-bottom: -4.5rem; /* 往下飛進分頁那一排右邊的空位，標題上方才不會空一大塊 */
-  }
-
-  .ticket {
-    grid-template-columns: minmax(0, 1fr) 21rem;
-  }
-
-  .ticket-main,
-  .ticket-stub {
-    padding: 1.75rem 2rem 2rem;
-  }
-
-  .ticket-main {
-    border-radius: var(--radius-l) 0 0 var(--radius-l);
-    background:
-      radial-gradient(circle at 100% var(--notch), var(--hole)) 100% var(--shift) / var(--edge) 100% repeat-y,
-      var(--solid) left / var(--rest) 100% no-repeat;
-  }
-
-  .ticket-stub {
+  .board {
     display: grid;
-    align-content: center;
-    margin: 0 0 0 -1px;
-    border-radius: 0 var(--radius-l) var(--radius-l) 0;
-    background:
-      radial-gradient(circle at 0 var(--notch), var(--hole)) 0 var(--shift) / var(--edge) 100% repeat-y,
-      var(--solid) right / var(--rest) 100% no-repeat;
+    grid-template-columns: minmax(0, 1fr) 21.5rem;
+    align-items: center;
   }
 
-  .ticket-stub::before {
-    top: calc(var(--notch) + 6px);
-    bottom: calc(var(--notch) + 6px);
-    left: -1px;
-    right: auto;
-    border-top: 0;
-    border-left: 2px dashed var(--honey-deep);
+  .sheet {
+    padding: 16px 16px 2.75rem;
+  }
+
+  .codes,
+  .field-amount {
+    margin-inline: 0.75rem 3rem;
+  }
+
+  .field-amount {
+    padding: 0;
+  }
+
+  .note {
+    margin: 0 0 0 -1.75rem;
+    padding: 2.6rem 2rem 2.75rem 2.25rem;
+    transform: rotate(1.5deg);
+  }
+
+  .answer {
+    font-size: clamp(1.25rem, calc((100cqi - 3rem) / (var(--chars, 6) * 0.57 + 0.5)), 4.4rem);
   }
 
   .costs {
     grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    gap: 1rem;
   }
 
-  .costs .field:nth-of-type(3) {
+  .field-wide {
     grid-column: auto;
   }
 
@@ -716,6 +851,10 @@ a {
   .help-body {
     grid-template-columns: 1fr 1fr;
     gap: 2.5rem;
+  }
+
+  .extras {
+    align-items: end;
   }
 }
 

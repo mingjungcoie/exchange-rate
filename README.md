@@ -2,7 +2,7 @@
 
 海外刷卡與 ATM 領現的匯率試算工具（純網頁版，不需 Python / Streamlit）。
 
-- 平時用本工具**快速估算**（中間價 API + 可調手續費／匯率微調）
+- 用 VISA、Mastercard 的**官方匯率**試算，手續費和信用卡回饋率可以自己填
 - 要對帳單前，用頁面下方的 **VISA / Mastercard 官方試算**連結精算求證
 
 ## 線上網址（GitHub Pages）
@@ -15,16 +15,29 @@
 
 ## 匯率怎麼更新
 
-網頁打開時（或從主畫面切回來時）會自動抓當天的匯率，並存在瀏覽器裡，一天抓一次。`rates.json` 是備用匯率，連不上匯率來源、或等超過 10 秒沒回應時才會用到。
+試算直接用 VISA、Mastercard 官網公布的數字，不另外修正。兩家每天各公布一次，由這台電腦上的 Claude 桌面版每天早上用 Chrome 各抓一次：
+
+| 排程 | 台灣時間 | 會抓到哪一天的 |
+|------|------|------|
+| 更新 Mastercard 匯率 | 每天 4:30（Claude 會自動錯開，實際約 4:43） | 前一天的。Mastercard 當天的匯率，台灣隔天凌晨才公布 |
+| 更新 VISA 匯率 | 每天 7:30 | 前一天的。VISA 早上 7:50 才更新，當天的要 8:00 以後才查得到 |
+
+- 官網有新的就寫進 `rates.json` 並推上線，沒有就維持原本的。週末和部分假日官方不更新，數字會和前一天一樣。
+- 電腦、Claude 桌面版和 Chrome 都要開著。錯過的話，下次打開 Claude 會補抓一次。
+- 想馬上更新，跟 Claude 說「**更新匯率**」。
+
+網頁打開、或從主畫面切回來時，會自動讀最新的 `rates.json`。連不上、或等超過 10 秒沒回應，就先用手機裡存的上一次匯率。
 
 ## 功能摘要
 
 | 功能 | 說明 |
 |------|------|
 | 支援幣別 | USD、JPY、EUR、GBP、HKD、**SGD**、KRW、CNY、TWD（進頁面即顯示於選單） |
-| 更新匯率 | 從 ExchangeRate-API 抓最新中間價，並寫入瀏覽器快取 |
+| VISA / Mastercard | 選這張卡是哪一家，直接用該家官網公布的匯率；ATM 提款也適用（PLUS 是 VISA、Cirrus 是 Mastercard） |
+| 官網匯率 | 金額欄位右上角顯示官網公布的匯率（例如 1 USD = 33.008 TWD），位數和官網一樣，可以直接核對。計算用完整的匯率，算出來的金額才四捨五入到小數第 2 位 |
+| 更新匯率 | 讀最新的 `rates.json`。平常打開網頁就會自動讀，不用按 |
 | 重新整理 | 強制重載整頁（給 iPhone 主畫面捷徑用，見下方） |
-| 精算求證 | 連結 [Visa 試算](https://www.visa.com/en-us/personal/travel/exchange-rate-calculator)、[Mastercard 試算](https://www.mastercard.com/us/en/personal/get-support/currency-exchange-rate-converter.html) |
+| 精算求證 | 連結 [Visa 試算](https://www.visa.com/en-us/personal/travel/exchange-rate-calculator)、[Mastercard 試算](https://www.mastercard.com/us/en/personal/get-support/currency-exchange-rate-converter.html)。VISA 的頁面在台灣早上 8 點以前查當天會顯示成 1:1，把日期改成前一天就正常 |
 | 刷卡 / ATM | 分頁試算，手機上兩個分頁同一列顯示 |
 | 信用卡回饋 | 刷卡分頁填回饋率，直接算出扣掉回饋後的實際花費（回饋以不含手續費的消費金額計算） |
 
@@ -42,7 +55,7 @@
 ### 佈署新版時建議（提高主畫面載入成功率）
 
 1. 上傳變更的檔案到 GitHub  
-2. 把 `index.html` 裡 `css/style.css?v=6`、`js/rates.js?v=6`、`js/app.js?v=6` 的 **`6` 改成 `7`**（三個都要改，下次再改 `8`…）  
+2. 把 `index.html` 裡 `css/style.css?v=7`、`js/rates.js?v=7`、`js/app.js?v=7` 的 **`7` 改成 `8`**（三個都要改，下次再改 `9`…）；只更新 `rates.json` 不用改  
 3. 推送後等 1～2 分鐘，在主畫面 App 按 **🔄 重新整理**
 
 沒改版本號**不會當機**，只是主畫面比較容易繼續顯示舊介面。
@@ -52,7 +65,7 @@
 在這個資料夾裡執行：
 
 ```powershell
-git add index.html css/style.css js/app.js js/rates.js rates.json icon.png README.md .gitignore
+git add index.html css/style.css css/paper.jpg js/app.js js/rates.js rates.json icon.png README.md .gitignore .claude/skills/update-rates
 git commit -m "說明你的變更摘要"
 git push origin main
 ```
@@ -89,9 +102,11 @@ git config user.email "84824186+mingjungcoie@users.noreply.github.com"
 | 檔案 | 用途 |
 |------|------|
 | `index.html` | 主畫面、分頁、官方連結區、`?v=` 版本參數 |
-| `css/style.css` | 版面樣式（登機證版面；刷卡粉紅天空、ATM 藍天，顏色都在檔案最上面） |
-| `js/rates.js` | 匯率 API、快取、支援幣別清單 |
+| `css/style.css` | 版面樣式（旅行手帳風：格紋紙、插畫、黃色紙條；顏色都在檔案最上面） |
+| `css/paper.jpg` | 底紙的皺褶紋理 |
+| `js/rates.js` | 匯率的讀取與快取、支援幣別清單 |
 | `js/app.js` | 試算邏輯、更新匯率、重新整理 |
-| `rates.json` | 首次載入備援；快取缺幣別時補齊 |
+| `rates.json` | VISA、Mastercard 官方匯率（每天早上由 Claude 更新，不要手改） |
+| `.claude/skills/update-rates` | 給 Claude 用的「更新匯率」步驟和程式 |
 | `icon.png` | 瀏覽器分頁與 iPhone 主畫面的兔子圖示 |
 | `README.md` | 本說明 |
