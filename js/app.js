@@ -30,8 +30,13 @@ const els = {
   cardBuy: document.getElementById("card-buy"),
   cardPay: document.getElementById("card-pay"),
   cardRateLine: document.getElementById("card-rate"),
+  cardAmount: document.getElementById("card-amount"),
   cardAmountUnit: document.getElementById("card-amount-unit"),
+  calcToggle: document.getElementById("calc-toggle"),
+  calc: document.getElementById("calc"),
+  calcFormula: document.getElementById("calc-formula"),
   cardNetwork: document.getElementById("card-network"),
+  cardNote: document.querySelector("#panel-card .note"),
   cardTotalLabel: document.getElementById("card-total-label"),
   cardTotal: document.getElementById("card-total"),
   cardRewardDetail: document.getElementById("card-reward-detail"),
@@ -235,6 +240,140 @@ function bindInputs() {
   });
 }
 
+// ---------- 計算機：打折、好幾件一起加，算出來的數字直接放進標價金額 ----------
+
+// 算式拆成一段一段存。「5990 打7折 + 1500」是兩段：
+// { operator: "", digits: "5990", percent: false, discounts: [7] } 和 { operator: "+", digits: "1500", … }
+const calc = {
+  parts: [],
+  done: true, // 已經算完：再按數字是重新打，按加減乘除或折扣是拿算好的金額接著算
+};
+
+function newPart(operator, digits) {
+  return { operator, digits, percent: false, discounts: [] };
+}
+
+/** 先乘除後加減。「− 15%」「+ 10%」和手機內建的計算機一樣，是減掉、加上前面金額的 15%、10% */
+function calculate(parts) {
+  let sum = 0;
+  let term = NaN; // 還沒打數字
+  for (const { operator, digits, percent, discounts } of parts) {
+    if (!digits) break; // 按了加減乘除，後面還沒打數字
+    let number = discounts.reduce((price, discount) => (price * discount) / 10, Number(digits));
+    if (percent) number /= 100;
+    if (operator === "×") term *= number;
+    else if (operator === "÷") term /= number;
+    else if (!operator) term = number;
+    else {
+      sum += term;
+      if (percent) number *= sum;
+      term = operator === "−" ? -number : number;
+    }
+  }
+  const result = sum + term;
+  return Math.abs(result) < 1e12 ? round2(result) : NaN; // 除以 0，或大到不像價錢，就當作算不出來
+}
+
+/** 算式的文字，例如「= 5,990 打7折 + 1,500」 */
+function formulaText(parts) {
+  let text = "";
+  parts.forEach(({ operator, digits, percent, discounts }, i) => {
+    // 「− 15%」減的是前面全部的 15%，前面不只一個數字時用括號框起來
+    if (percent && i > 1 && "+−".includes(operator)) text = `(${text})`;
+    if (operator) text += ` ${operator} `;
+    text += digits.replace(/^\d+/, (integer) => Number(integer).toLocaleString("zh-TW"));
+    if (percent) text += "%";
+    for (const discount of discounts) text += ` 打${discount}折`;
+  });
+  return `= ${text}`;
+}
+
+/** 從標價金額目前的數字開始 */
+function startCalculation() {
+  const amount = numberFrom("card-amount");
+  calc.parts = amount ? [newPart("", String(amount))] : [];
+  calc.done = true;
+  els.calcFormula.textContent = "先打標價，再按折扣";
+}
+
+function showCalculation() {
+  const result = calculate(calc.parts);
+  els.cardAmount.value = Number.isFinite(result) ? result : "";
+  if (calc.parts.length) {
+    els.calcFormula.textContent = formulaText(calc.parts);
+    els.calcFormula.scrollLeft = els.calcFormula.scrollWidth; // 算式太長時，看得到剛打的那一段
+  } else {
+    startCalculation();
+  }
+  recalcAll();
+}
+
+function typeDigits(part, key) {
+  if (key === "." && part.digits.includes(".")) return;
+  if (part.digits.length + key.length > 12) return;
+  part.digits = (part.digits + key).replace(/^0+(?=\d)/, "").replace(/^\./, "0.");
+}
+
+function eraseOne(part) {
+  if (part.discounts.length) part.discounts.pop();
+  else if (part.percent) part.percent = false;
+  else part.digits = part.digits.slice(0, -1);
+  if (!part.digits && !part.operator) calc.parts.pop();
+}
+
+function pressKey(key) {
+  const isNumber = /^[\d.]+$/.test(key);
+  if (calc.done && key !== "⌫" && key !== "=") {
+    const result = calculate(calc.parts);
+    calc.parts = isNumber || Number.isNaN(result) ? [] : [newPart("", String(result))];
+  }
+  calc.done = key === "=";
+
+  const last = calc.parts[calc.parts.length - 1];
+  const waiting = last && !last.digits; // 剛按了加減乘除，還沒打數字
+  if (isNumber) {
+    // 打完折扣或 % 又按數字，就是在打下一件的標價
+    if (!last || last.percent || last.discounts.length) calc.parts = [newPart("", "")];
+    typeDigits(calc.parts[calc.parts.length - 1], key);
+  } else if (key === "C") {
+    calc.parts = [];
+  } else if (waiting && (key === "⌫" || key === "=")) {
+    calc.parts.pop();
+  } else if (key === "⌫") {
+    if (last) eraseOne(last);
+  } else if (waiting) {
+    if ("+−×÷".includes(key)) last.operator = key; // 按錯符號，再按一個就換掉
+  } else if (last && key === "%") {
+    last.percent = true;
+  } else if (last && key.endsWith("折")) {
+    last.discounts.push(parseInt(key, 10));
+  } else if (last && key !== "=") {
+    calc.parts.push(newPart(key, ""));
+  }
+  showCalculation();
+}
+
+function toggleCalculator() {
+  const opening = !els.calc.classList.toggle("hidden");
+  els.calcToggle.setAttribute("aria-expanded", String(opening));
+  els.cardAmount.inputMode = opening ? "none" : "decimal"; // 計算機開著時，點金額不要再跳出手機鍵盤
+  els.cardAmount.blur();
+  if (!opening) return;
+  startCalculation();
+  // 往下捲到按鍵和黃色紙條上的結果都看得到
+  for (const el of [els.calc, els.cardNote]) el.scrollIntoView({ block: "nearest" });
+}
+
+function initCalculator() {
+  els.calcToggle.addEventListener("click", toggleCalculator);
+  els.calc.addEventListener("click", (event) => {
+    const button = event.target.closest("button");
+    if (button) pressKey(button.dataset.key);
+  });
+  els.calc.addEventListener("touchstart", () => {}, { passive: true }); // iPhone 要有這行，按鍵按下去才會變色
+  els.cardAmount.addEventListener("input", startCalculation);
+}
+
 /** 強制重新載入頁面（略過 iOS 主畫面捷徑的快取） */
 function reloadPageFresh() {
   const url = new URL(window.location.href);
@@ -269,6 +408,7 @@ if (pageIsComplete) {
   document.addEventListener("visibilitychange", refreshOnReturn);
   initTabs();
   bindInputs();
+  initCalculator();
   initCurrencySelects();
   recalcAll();
   state.rates = loadCache(); // 先用手機裡存的，畫面馬上出來，再去讀最新的

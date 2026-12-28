@@ -78,6 +78,7 @@ dt,
 .btn,
 .code-value,
 .input,
+.calc,
 .choice,
 .note-label,
 .total,
@@ -391,7 +392,7 @@ h1 span:nth-child(5) {
   background: var(--paper);
 }
 
-.input:focus-within {
+.input:has(input:focus) {
   outline: 3px solid var(--blue);
   outline-offset: 1px;
 }
@@ -435,6 +436,118 @@ h1 span:nth-child(5) {
 
 .field-amount .unit {
   font-size: 1.1rem;
+}
+
+/* ---------- 計算機：從標價金額下面展開 ---------- */
+
+.calc-toggle {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  gap: 0.3em;
+  margin: 0 -0.8rem 0 0.6rem; /* 貼齊金額框的右邊 */
+  padding: 0 0.7rem;
+  border: 0;
+  border-left: 2px solid var(--ink);
+  border-radius: 0 4px 16px 0 / 0 15px 4px 0; /* 和金額框的圓角一樣，少 2px 邊框 */
+  background: #f1e7d3;
+  font-size: 1rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.calc-toggle .icon {
+  color: var(--red);
+}
+
+.calc-toggle[aria-expanded="true"] {
+  background: var(--ink);
+  color: #fff;
+}
+
+.calc-toggle[aria-expanded="true"] .icon {
+  color: inherit;
+}
+
+.calc {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 6px;
+}
+
+/* 算式固定一行，太長就左右滑：換行會把按鍵往下擠，容易按錯 */
+.calc-formula {
+  overflow-x: auto;
+  margin: 0.1rem 0.8rem 0;
+  color: var(--ink-soft);
+  font-size: 1rem;
+  line-height: 1.5;
+  white-space: nowrap;
+  scrollbar-width: none;
+}
+
+.calc-formula::-webkit-scrollbar {
+  display: none;
+}
+
+.calc-discounts,
+.calc-keys {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.calc-discounts {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.calc button {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  min-height: 44px;
+  min-height: clamp(40px, 7svh, 46px); /* 矮的手機按鍵矮一點，結果才放得進同一個畫面 */
+  padding: 0;
+  border: 2px solid var(--ink);
+  border-radius: var(--frame);
+  background: var(--paper);
+  font-size: 1.4rem;
+  line-height: 1.1;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation; /* 連按兩下不要變成放大畫面 */
+  cursor: pointer;
+}
+
+/* 折扣：衣服上的紅色特價貼紙 */
+.calc .calc-discounts button {
+  border-color: var(--red);
+  background: var(--red);
+  color: #fff;
+  font-size: 1.15rem;
+}
+
+.calc-discounts small {
+  font-size: 0.7rem;
+}
+
+.calc .calc-op {
+  background: #f1e7d3;
+  font-size: 1.7rem;
+}
+
+.calc .calc-op .icon {
+  font-size: 1.3rem;
+}
+
+.calc .calc-equal {
+  background: var(--ink);
+  color: #fff;
+  font-size: 1.7rem;
+}
+
+.calc button:active {
+  opacity: 0.6;
 }
 
 /* 二選一：VISA、Mastercard */
@@ -775,6 +888,7 @@ h1 span:nth-child(5) {
 
 @media (max-width: 359px) {
   .tab .icon,
+  .calc-toggle .icon,
   .official .icon {
     display: none;
   }

@@ -13,7 +13,7 @@
   <!-- 字型用 media="print" 載入，不會擋住畫面：網路慢時先用手機內建字體，字型到了再換上 -->
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+Marker+Gothic&display=swap" media="print" onload="this.media='all'" />
-  <link rel="stylesheet" href="css/style.css?v=8" />
+  <link rel="stylesheet" href="css/style.css?v=9" />
 </head>
 <body>
   <!-- 圖示：下面用 <use href="#i-名稱"> 取用 -->
@@ -24,6 +24,8 @@
     <symbol id="i-reload" viewBox="0 0 24 24"><path d="M19.6 12.6a7.6 7.6 0 1 1-2.1-5.9M19.6 3.9v4.3h-4.3" /></symbol>
     <symbol id="i-out" viewBox="0 0 24 24"><path d="M10 5.5H7A2.5 2.5 0 0 0 4.5 8v9A2.5 2.5 0 0 0 7 19.5h9a2.5 2.5 0 0 0 2.5-2.5v-3M14 4.5h5.5V10M19.2 4.8L11.5 12.5" /></symbol>
     <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6" /></symbol>
+    <symbol id="i-calc" viewBox="0 0 24 24"><rect x="4.5" y="2.5" width="15" height="19" rx="3" /><path d="M8.6 7.2h6.8M8.6 12.3h.01M12 12.3h.01M15.4 12.3h.01M8.6 17h.01M12 17h.01M15.4 17h.01" /></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M8.7 5.5h10.8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H8.7L2.6 12zM12 9.6l4.8 4.8M16.8 9.6L12 14.4" /></symbol>
   </svg>
 
   <!-- 插圖：背景、前景、兔子飛機，和每個幣別的地標（place-幣別代碼，選了什麼由 app.js 換上） -->
@@ -182,6 +184,39 @@
               <div class="input">
                 <input type="number" id="card-amount" value="1000" step="any" min="0" inputmode="decimal" />
                 <span class="unit" id="card-amount-unit">JPY</span>
+                <button type="button" class="calc-toggle" id="calc-toggle" aria-expanded="false" aria-controls="calc"><svg class="icon" aria-hidden="true"><use href="#i-calc" /></svg>計算機</button>
+              </div>
+              <div class="calc hidden" id="calc" role="group" aria-label="計算機">
+                <p class="calc-formula" id="calc-formula"></p>
+                <div class="calc-discounts">
+                  <button type="button" data-key="9折">9折<small>10% off</small></button>
+                  <button type="button" data-key="8折">8折<small>20% off</small></button>
+                  <button type="button" data-key="7折">7折<small>30% off</small></button>
+                  <button type="button" data-key="6折">6折<small>40% off</small></button>
+                  <button type="button" data-key="5折">5折<small>50% off</small></button>
+                </div>
+                <div class="calc-keys">
+                  <button type="button" class="calc-op" data-key="C" aria-label="全部清除">C</button>
+                  <button type="button" class="calc-op" data-key="⌫" aria-label="刪掉一格"><svg class="icon" aria-hidden="true"><use href="#i-back" /></svg></button>
+                  <button type="button" class="calc-op" data-key="%">%</button>
+                  <button type="button" class="calc-op" data-key="÷" aria-label="除以">÷</button>
+                  <button type="button" data-key="7">7</button>
+                  <button type="button" data-key="8">8</button>
+                  <button type="button" data-key="9">9</button>
+                  <button type="button" class="calc-op" data-key="×" aria-label="乘以">×</button>
+                  <button type="button" data-key="4">4</button>
+                  <button type="button" data-key="5">5</button>
+                  <button type="button" data-key="6">6</button>
+                  <button type="button" class="calc-op" data-key="−" aria-label="減">−</button>
+                  <button type="button" data-key="1">1</button>
+                  <button type="button" data-key="2">2</button>
+                  <button type="button" data-key="3">3</button>
+                  <button type="button" class="calc-op" data-key="+" aria-label="加">+</button>
+                  <button type="button" data-key="00">00</button>
+                  <button type="button" data-key="0">0</button>
+                  <button type="button" data-key="." aria-label="小數點">.</button>
+                  <button type="button" class="calc-equal" data-key="=" aria-label="等於">=</button>
+                </div>
               </div>
             </div>
           </div>
@@ -330,6 +365,8 @@
             <dd>這張卡的海外消費回饋，3% 就填 <strong>3</strong>，沒有回饋就留空白。回饋用不含手續費的消費金額計算；每張卡的回饋上限、登錄等條件不一樣，這裡沒有算進去。</dd>
             <dt>標價金額</dt>
             <dd>商店標籤上的價格。右邊那行是官網公布的匯率，可以直接和官網核對；計算時用完整的匯率，算出來的金額才四捨五入到小數第 2 位。</dd>
+            <dt>計算機</dt>
+            <dd>按標價金額右邊的「計算機」。先打標價再按折扣，標籤寫 30% off 就是 <strong>7折</strong>；按鈕沒有的折扣用乘的，85 折（15% off）就按 <strong>× 85 %</strong>。買好幾件可以一直加下去，折扣只算在剛打的那一件；要整筆一起打折，先按「=」再按折扣。</dd>
             <dt>預計帳單金額</dt>
             <dd>您下個月帳單上會出現的扣款金額。</dd>
             <dt>扣掉回饋後的實際花費</dt>
@@ -354,7 +391,7 @@
   </div>
 
   <div id="toast" class="toast" aria-live="polite"></div>
-  <script src="js/rates.js?v=8"></script>
-  <script src="js/app.js?v=8"></script>
+  <script src="js/rates.js?v=9"></script>
+  <script src="js/app.js?v=9"></script>
 </body>
 </html>
